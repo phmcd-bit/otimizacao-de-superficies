@@ -48,8 +48,8 @@
       <!-- ABA 1: TERRENO -->
       <div class="aba" id="aba-terreno">
         <h3>Domínio e imagem</h3>
-        <p>Lote D = [−50, 50] × [−50, 50] m (fechado e limitado). f é soma e composição de funções contínuas,
-          logo é contínua em D e, pelo <b>Teorema de Weierstrass</b>, possui máximo e mínimo globais.</p>
+        <p>Lote D = [−50, 50] × [−50, 50] m. As derivadas parciais de f existem e são contínuas, então f é
+          <b>diferenciável</b> (Teorema 5) e, portanto, <b>contínua</b> (Teorema 4): o terreno não tem saltos.</p>
         <div id="info-imagem" class="destaque"></div>
         <h3>Feições do terreno</h3>
         <p class="nota">Edite os parâmetros para gerar outro terreno: toda a análise é recalculada.</p>
@@ -88,13 +88,13 @@
       <!-- ABA 3: PONTOS CRÍTICOS -->
       <div class="aba oculto" id="aba-criticos">
         <h3>Solução de ∇f(x, y) = (0, 0)</h3>
-        <p class="nota">Encontrados pelo método de Newton e classificados pelo teste da 2ª derivada
-          D = f<sub>xx</sub>f<sub>yy</sub> − (f<sub>xy</sub>)².</p>
+        <p class="nota">O programa procura, por tentativas cada vez mais finas, os pontos do lote onde o gradiente
+          é zero, e classifica cada um pelo teste do Hessiano |Hf| = f<sub>xx</sub>f<sub>yy</sub> − (f<sub>xy</sub>)².</p>
         <table class="tabela" id="tabela-criticos">
-          <thead><tr><th>Ponto (x, y)</th><th>z (m)</th><th>D</th><th>f<sub>xx</sub></th><th>Tipo</th></tr></thead>
+          <thead><tr><th>Ponto (x, y)</th><th>z (m)</th><th>|Hf|</th><th>f<sub>xx</sub></th><th>Tipo</th></tr></thead>
           <tbody></tbody>
         </table>
-        <h3>Extremos globais em D</h3>
+        <h3>Extremos globais no lote</h3>
         <div id="info-globais" class="destaque"></div>
       </div>
 
@@ -106,10 +106,10 @@
         <div class="alternar largo" id="escolhaPlataforma">
           <button data-plat="horizontal">Horizontal</button>
           <button data-plat="livre">Inclinada livre</button>
-          <button data-plat="restrita" class="ativo">Com restrição (Lagrange)</button>
+          <button data-plat="restrita" class="ativo">Caimento fixo (Lagrange)</button>
         </div>
-        <label class="linha">Inclinação máxima m = <span id="mVal">2.0</span>%
-          <input type="range" id="mMax" min="0" max="8" step="0.1" value="2"></label>
+        <label class="linha">Caimento exigido m = <span id="mVal">2.0</span>%
+          <input type="range" id="mMax" min="0.5" max="8" step="0.1" value="2"></label>
         <div id="info-nivelamento"></div>
         <h3>Comparação</h3>
         <table class="tabela" id="tabela-comparacao">

@@ -2,11 +2,14 @@
    MÓDULO 3 — OTIMIZAÇÃO DO NIVELAMENTO
    O terreno é "medido" numa malha de N pontos (x_k, y_k), centros
    de células de lado h (área ΔA = h²). Procuramos uma plataforma
-   p(x, y) = a·x + b·y + c que minimize o erro quadrático
+   p(x, y) = a·x + b·y + c que minimize a soma dos quadrados das
+   diferenças entre o terreno e a plataforma:
 
         E(a, b, c) = Σ_k [ f(x_k, y_k) − (a·x_k + b·y_k + c) ]²
 
-   (quanto menor E, menos terra precisa ser movimentada).
+   (minimizar o quadrado evita sinais e raízes, como no exemplo
+   do ponto mais próximo da origem na apostila de Máximos e Mínimos).
+   A malha é simétrica em torno da origem: Σx = Σy = Σxy = 0.
    ============================================================= */
 
 /* Malha de levantamento topográfico: centros das células */
@@ -20,11 +23,11 @@ function malhaAmostral(h = 5) {
   return { pts, h, dA: h * h };
 }
 
-/* Somatórios usados nas equações normais */
+/* Somatórios usados nas contas */
 function somatorios(malha) {
-  const s = { N: 0, Sx: 0, Sy: 0, Sxx: 0, Syy: 0, Sxy: 0, Sf: 0, Sxf: 0, Syf: 0 };
+  const s = { N: 0, Sxx: 0, Syy: 0, Sf: 0, Sxf: 0, Syf: 0 };
   for (const { x, y, z } of malha.pts) {
-    s.N++; s.Sx += x; s.Sy += y; s.Sxx += x * x; s.Syy += y * y; s.Sxy += x * y;
+    s.N++; s.Sxx += x * x; s.Syy += y * y;
     s.Sf += z; s.Sxf += x * z; s.Syf += y * z;
   }
   return s;
@@ -49,49 +52,46 @@ function plataformaHorizontal(malha) {
   return { nome: 'Horizontal', a: 0, b: 0, c, ...avaliarPlataforma(malha, 0, 0, c) };
 }
 
-/* ---------- OPÇÃO 2: plano inclinado livre (mínimos quadrados) ----------
-   ∂E/∂a = ∂E/∂b = ∂E/∂c = 0  → sistema linear (equações normais):
-     [Sxx Sxy Sx] [a]   [Sxf]
-     [Sxy Syy Sy] [b] = [Syf]
-     [Sx  Sy  N ] [c]   [Sf ]
-   Na malha simétrica (Sx = Sy = Sxy = 0):  a = Sxf/Sxx,  b = Syf/Syy,  c = Sf/N */
+/* ---------- OPÇÃO 2: plano inclinado livre ----------
+   ∂E/∂c = −2 Σ(f − ax − by − c) = 0  → (Σx = Σy = 0)  c = Σf / N
+   ∂E/∂a = −2 Σ x(f − ax − by − c) = 0 → (Σx = Σxy = 0) a = Σxf / Σx²
+   ∂E/∂b = −2 Σ y(f − ax − by − c) = 0 → (Σy = Σxy = 0) b = Σyf / Σy²
+   Teste do Hessiano em E(a, b): E_aa = 2Σx², E_bb = 2Σy², E_ab = 2Σxy = 0
+   → |H| = 4·Σx²·Σy² > 0 e E_aa > 0 → mínimo. */
 function planoLivre(malha) {
   const s = somatorios(malha);
-  const [a, b, c] = resolver3x3(
-    [[s.Sxx, s.Sxy, s.Sx], [s.Sxy, s.Syy, s.Sy], [s.Sx, s.Sy, s.N]],
-    [s.Sxf, s.Syf, s.Sf]
-  );
-  return { nome: 'Inclinado livre', a, b, c, s, ...avaliarPlataforma(malha, a, b, c) };
-}
-
-/* ---------- OPÇÃO 3 (DETALHADA): plano com inclinação máxima ----------
-   Restrição de projeto: inclinação  √(a² + b²) ≤ m  (ex.: m = 2% para drenagem).
-   • Se o plano livre já respeita o limite → ele é a resposta (ponto interior).
-   • Senão o ótimo está na fronteira  g(a,b) = a² + b² = m²  → Lagrange:
-       ∇E = λ ∇g  →  2S(a − a*) = 2λa,  2S(b − b*) = 2λb   (S = Sxx = Syy)
-       → (a, b) = [S/(S − λ)]·(a*, b*)  e, impondo a² + b² = m²,
-       (a, b) = m · (a*, b*) / |(a*, b*)|,   λ = S·(1 − |(a*, b*)|/m)
-   A cota c continua sendo a média (∂E/∂c não depende da restrição). */
-function planoComRestricao(malha, m) {
-  const livre = planoLivre(malha);
-  const s = livre.s;
-  const inclLivre = Math.hypot(livre.a, livre.b);
-  if (inclLivre <= m) {
-    return { ...livre, nome: 'Inclinado com restrição', restricaoAtiva: false, lambda: 0, inclLivre, m };
-  }
-  const S = s.Sxx; // = Syy na malha quadrada simétrica
-  const k = m / inclLivre;
-  const a = k * livre.a, b = k * livre.b, c = livre.c;
-  const lambda = S * (1 - inclLivre / m);
+  const a = s.Sxf / s.Sxx, b = s.Syf / s.Syy, c = s.Sf / s.N;
   return {
-    nome: 'Inclinado com restrição', a, b, c, restricaoAtiva: true, lambda, inclLivre, m,
-    aLivre: livre.a, bLivre: livre.b, S, ...avaliarPlataforma(malha, a, b, c),
+    nome: 'Inclinada livre', a, b, c, s,
+    Eaa: 2 * s.Sxx, Ebb: 2 * s.Syy, Eab: 0, detH: 4 * s.Sxx * s.Syy,
+    ...avaliarPlataforma(malha, a, b, c),
   };
 }
 
-/* ---------- Localização da obra: região mais plana ----------
-   Minimiza a declividade média |∇f| numa janela quadrada de lado L
-   (busca em grade — visão geral, não detalhada). */
+/* ---------- OPÇÃO 3 (DETALHADA): caimento fixado em m (Lagrange) ----------
+   Minimizar E(a, b) sujeito a  g(a, b) = a² + b² = m²   (ex.: m = 2% para drenagem).
+   ∇E = λ∇g:   2(S·a − Σxf) = 2λa   e   2(S·b − Σyf) = 2λb      (S = Σx² = Σy²)
+            →  a = Σxf / (S − λ),     b = Σyf / (S − λ)
+   Em a² + b² = m²:  (Σxf² + Σyf²) / (S − λ)² = m²  →  S − λ = ± √(Σxf² + Σyf²) / m
+   Dois candidatos (sinais + e −). Comparamos E nos dois e ficamos com o menor. */
+function planoComRestricao(malha, m) {
+  const livre = planoLivre(malha);
+  const s = livre.s, S = s.Sxx, c = livre.c;
+  const R = Math.hypot(s.Sxf, s.Syf);
+  const candidatos = [1, -1].map(sinal => {
+    const K = sinal * R / m;          // K = S − λ
+    const a = s.Sxf / K, b = s.Syf / K;
+    return { sinal, lambda: S - K, a, b, ...avaliarPlataforma(malha, a, b, c) };
+  });
+  const escolhido = candidatos[0].E <= candidatos[1].E ? candidatos[0] : candidatos[1];
+  return {
+    nome: `Caimento ${(100 * m).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% (Lagrange)`,
+    ...escolhido, c, m, S, R, candidatos, inclLivre: Math.hypot(livre.a, livre.b),
+  };
+}
+
+/* ---------- Local mais plano para a obra (visão geral) ----------
+   Janela quadrada de lado L com a menor declividade média |∇f| (busca em malha). */
 function melhorLocalObra(L = 20, passo = 2.5) {
   let melhor = null;
   const lim = DOMINIO.max - L / 2;
@@ -109,25 +109,4 @@ function melhorLocalObra(L = 20, passo = 2.5) {
     }
   }
   return melhor;
-}
-
-/* Eliminação de Gauss para sistema 3x3 */
-function resolver3x3(M, v) {
-  const A = M.map((linha, i) => [...linha, v[i]]);
-  for (let i = 0; i < 3; i++) {
-    let piv = i;
-    for (let k = i + 1; k < 3; k++) if (Math.abs(A[k][i]) > Math.abs(A[piv][i])) piv = k;
-    [A[i], A[piv]] = [A[piv], A[i]];
-    for (let k = i + 1; k < 3; k++) {
-      const fator = A[k][i] / A[i][i];
-      for (let j = i; j < 4; j++) A[k][j] -= fator * A[i][j];
-    }
-  }
-  const x = [0, 0, 0];
-  for (let i = 2; i >= 0; i--) {
-    let soma = A[i][3];
-    for (let j = i + 1; j < 3; j++) soma -= A[i][j] * x[j];
-    x[i] = soma / A[i][i];
-  }
-  return x;
 }

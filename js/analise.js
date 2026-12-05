@@ -1,29 +1,32 @@
 /* =============================================================
    MÓDULO 2 — ANÁLISE DIFERENCIAL DO TERRENO
-   Pontos críticos, teste da 2ª derivada, extremos globais,
-   plano tangente, derivada direcional e escoamento da água.
+   Pontos críticos, teste do Hessiano, extremos globais,
+   plano tangente, derivada direcional e caminho da água.
    ============================================================= */
 
-/* Método de Newton para resolver ∇f(x, y) = (0, 0).
-   Ideia: aproximação linear do gradiente  ∇f(p + d) ≈ ∇f(p) + H(p)·d = 0
-   → resolve H·d = -∇f  e atualiza p ← p + d. */
-function newton(x, y, maxIter = 60) {
-  for (let i = 0; i < maxIter; i++) {
-    const [gx, gy] = gradiente(x, y);
-    const { fxx, fxy, fyy } = hessiana(x, y);
-    const D = fxx * fyy - fxy * fxy;
-    if (Math.abs(D) < 1e-14) return null;
-    const dx = ( fyy * gx - fxy * gy) / D;   // H⁻¹·∇f (regra de Cramer)
-    const dy = (-fxy * gx + fxx * gy) / D;
-    x -= dx; y -= dy;
+/* Busca de um ponto crítico (Definição 14: ∇f(a, b) = (0, 0)).
+   Partindo de (x, y), testa o próprio ponto e os 8 vizinhos a uma distância
+   "passo" e vai para aquele com menor |∇f|. Quando nenhum vizinho é melhor,
+   reduz o passo pela metade. Assim chega, por tentativas cada vez mais finas,
+   a um ponto onde o gradiente é zero. */
+function buscarPontoCritico(x, y, passo = 2.5) {
+  const normaGrad = (a, b) => { const [gx, gy] = gradiente(a, b); return Math.hypot(gx, gy); };
+  let melhor = normaGrad(x, y);
+  while (passo > 1e-9) {
+    let nx = x, ny = y;
+    for (const dx of [-passo, 0, passo]) {
+      for (const dy of [-passo, 0, passo]) {
+        const v = normaGrad(x + dx, y + dy);
+        if (v < melhor) { melhor = v; nx = x + dx; ny = y + dy; }
+      }
+    }
+    if (nx === x && ny === y) passo /= 2; else { x = nx; y = ny; }
     if (!dentroDoDominio(x, y)) return null;
-    if (Math.hypot(dx, dy) < 1e-10) break;
   }
-  const [gx, gy] = gradiente(x, y);
-  return Math.hypot(gx, gy) < 1e-8 ? [x, y] : null;
+  return melhor < 1e-6 ? [x, y] : null; // só aceita se o gradiente for (praticamente) nulo
 }
 
-/* Teste da segunda derivada: D = f_xx·f_yy − (f_xy)² */
+/* Teste do Hessiano (Teorema 12): |Hf| = f_xx·f_yy − (f_xy)² */
 function classificar(x, y) {
   const { fxx, fxy, fyy } = hessiana(x, y);
   const D = fxx * fyy - fxy * fxy;
@@ -35,13 +38,13 @@ function classificar(x, y) {
   return { tipo, D, fxx, fxy, fyy };
 }
 
-/* Varre o lote com "chutes" iniciais e guarda as soluções distintas */
-function pontosCriticos(passo = 5) {
+/* Começa a busca em vários pontos do lote e guarda as soluções distintas */
+function pontosCriticos(espaco = 5) {
   const achados = [];
-  for (let x0 = DOMINIO.min; x0 <= DOMINIO.max; x0 += passo) {
-    for (let y0 = DOMINIO.min; y0 <= DOMINIO.max; y0 += passo) {
-      const p = newton(x0, y0);
-      if (p && !achados.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-4)) achados.push(p);
+  for (let x0 = DOMINIO.min; x0 <= DOMINIO.max; x0 += espaco) {
+    for (let y0 = DOMINIO.min; y0 <= DOMINIO.max; y0 += espaco) {
+      const p = buscarPontoCritico(x0, y0);
+      if (p && !achados.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-3)) achados.push(p);
     }
   }
   return achados
@@ -49,16 +52,12 @@ function pontosCriticos(passo = 5) {
     .sort((a, b) => b.z - a.z);
 }
 
-/* Extremos globais no domínio fechado (Weierstrass):
-   candidatos = pontos críticos do interior + pontos da fronteira.
-   Na fronteira cada lado é uma função de UMA variável (ex.: x = 50 → f(50, y)). */
+/* Extremos globais pela Definição 13: f(a, b) ≥ f(x, y) (ou ≤) para TODO ponto do lote.
+   Comparamos os pontos críticos com todos os pontos de uma malha fina (0,25 m) do lote. */
 function extremosGlobais(criticos) {
-  const cand = criticos.map(p => ({ x: p.x, y: p.y, z: p.z, origem: 'interior' }));
-  const { min, max } = DOMINIO;
-  for (let t = min; t <= max + 1e-9; t += 0.05) {
-    for (const [x, y] of [[t, min], [t, max], [min, t], [max, t]]) {
-      cand.push({ x, y, z: f(x, y), origem: 'fronteira' });
-    }
+  const cand = criticos.map(p => ({ x: p.x, y: p.y, z: p.z }));
+  for (let x = DOMINIO.min; x <= DOMINIO.max + 1e-9; x += 0.25) {
+    for (let y = DOMINIO.min; y <= DOMINIO.max + 1e-9; y += 0.25) cand.push({ x, y, z: f(x, y) });
   }
   let gMax = cand[0], gMin = cand[0];
   for (const c of cand) { if (c.z > gMax.z) gMax = c; if (c.z < gMin.z) gMin = c; }
@@ -72,14 +71,14 @@ function planoTangente(a, b) {
   return { a, b, z0: f(a, b), fx, fy, L: (x, y) => f(a, b) + fx * (x - a) + fy * (y - b) };
 }
 
-/* Derivada direcional: D_u f = ∇f · u,   u = (cos θ, sin θ) */
+/* Derivada direcional (Teorema 10): D_u f = ∇f · u,   u = (cos θ, sen θ) */
 function derivadaDirecional(x, y, thetaGraus) {
   const t = thetaGraus * Math.PI / 180;
   const [gx, gy] = gradiente(x, y);
   return gx * Math.cos(t) + gy * Math.sin(t);
 }
 
-/* Direção de maior subida (ângulo do gradiente, em graus) */
+/* Direção de maior crescimento (ângulo do gradiente, em graus) */
 function direcaoMaiorSubida(x, y) {
   const [gx, gy] = gradiente(x, y);
   return Math.atan2(gy, gx) * 180 / Math.PI;
@@ -93,21 +92,30 @@ function classeDeclividade(pct) {
   return 'Inadequado para lotear (≥ 30%)';
 }
 
-/* Caminho da água da chuva: anda sempre na direção −∇f (maior descida).
-   Regra da cadeia ao longo da curva r(t): dz/dt = ∇f · r'(t) = −|∇f|² ≤ 0,
-   ou seja, a altura nunca aumenta. É o mesmo princípio da descida do gradiente
-   usada para treinar modelos de IA. */
+/* Caminho da água da chuva: a cada passo de 0,5 m, anda na direção de maior
+   decrescimento, −∇f (como no exemplo do avião da apostila). Nessa direção a
+   taxa de variação é D_u f = −|∇f| < 0, então a água só desce. Para quando o
+   gradiente fica praticamente nulo (fundo do vale), quando sai do lote ou
+   quando não consegue mais descer. */
 function caminhoDaAgua(x, y, passo = 0.5, maxPassos = 4000) {
   const pts = [[x, y, f(x, y)]];
   for (let i = 0; i < maxPassos; i++) {
     const [gx, gy] = gradiente(x, y);
     const n = Math.hypot(gx, gy);
-    if (n < 1e-4) break;                       // chegou a um ponto crítico
+    if (n < 1e-4) break;
     const nx = x - passo * gx / n, ny = y - passo * gy / n;
-    if (!dentroDoDominio(nx, ny)) break;       // saiu do lote
-    if (f(nx, ny) >= f(x, y)) break;           // fundo do vale (não desce mais)
+    if (!dentroDoDominio(nx, ny)) break;
+    if (f(nx, ny) >= f(x, y)) break;
     x = nx; y = ny;
     pts.push([x, y, f(x, y)]);
   }
   return pts;
+}
+
+/* Regra da cadeia (Caso I) num caminho reto r(t) = P + t·(cos θ, sen θ):
+   dz/dt = f_x · dx/dt + f_y · dy/dt = f_x·cos θ + f_y·sen θ */
+function regraDaCadeiaReta(x, y, thetaGraus) {
+  const t = thetaGraus * Math.PI / 180;
+  const [fx, fy] = gradiente(x, y);
+  return { dxdt: Math.cos(t), dydt: Math.sin(t), fx, fy, dzdt: fx * Math.cos(t) + fy * Math.sin(t) };
 }

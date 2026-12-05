@@ -208,12 +208,17 @@ function painelPonto() {
   $('info-direcional').innerHTML =
     `<span class="mat">u = (cos ${estado.theta}°, sen ${estado.theta}°)</span><br>` +
     `D<sub>u</sub>f(P) = ∇f · u = <b>${fmt(Du, 4)}</b> → ${Du >= 0 ? 'sobe' : 'desce'} ${pct(Math.abs(Du))}<br>` +
-    `<span class="nota">Máximo = |∇f| = ${pct(decl)} em θ = ${fmt(ang, 1)}°; zero na direção da curva de nível (θ = ${fmt(ang + 90, 1)}°).</span>`;
+    `<span class="nota">Maior crescimento: |∇f| = ${pct(decl)} em θ = ${fmt(ang, 1)}° (sentido de ∇f). ` +
+    `Maior decrescimento: −|∇f| no sentido de −∇f (θ = ${fmt(ang + 180, 1)}°). ` +
+    `Zero quando u forma 90° com ∇f (θ = ${fmt(ang + 90, 1)}°), pois cos 90° = 0.</span>` +
+    `<br><b>Regra da cadeia</b> no caminho reto r(t) = P + t·u: x′(t) = cos θ, y′(t) = sen θ, ` +
+    `dz/dt = f<sub>x</sub>·x′(t) + f<sub>y</sub>·y′(t) = ${fmt(Du, 4)} m por metro andado.`;
 
   const c = caminhoDaAgua(x, y);
   const fim = c[c.length - 1];
-  $('info-agua').innerHTML = `Caminho da água (−∇f): ${c.length - 1} passos de 0,5 m, termina em (${fmt(fim[0], 1)}, ${fmt(fim[1], 1)}) ` +
-    `com cota ${fmt(fim[2], 2)} m (desceu ${fmt(c[0][2] - fim[2], 2)} m). Pela regra da cadeia, dz/dt = ∇f·r'(t) = −|∇f|² ≤ 0.`;
+  $('info-agua').innerHTML = `Caminho da água: passos de 0,5 m sempre na direção −∇f (maior decrescimento). ` +
+    `${c.length - 1} passos, termina em (${fmt(fim[0], 1)}, ${fmt(fim[1], 1)}) com cota ${fmt(fim[2], 2)} m ` +
+    `(desceu ${fmt(c[0][2] - fim[2], 2)} m).`;
 }
 
 function sinal(v) { return v >= 0 ? '+ ' : '− '; }
@@ -226,9 +231,10 @@ function painelCriticos() {
       <td style="color:${CORES_TIPO[p.tipo]};font-weight:600">${p.tipo}</td></tr>`).join('');
   const { max, min } = cache.globais;
   $('info-globais').innerHTML =
-    `<b>Máximo global:</b> f(${fmt(max.x, 2)}, ${fmt(max.y, 2)}) = ${fmt(max.z, 2)} m (${max.origem})<br>` +
-    `<b>Mínimo global:</b> f(${fmt(min.x, 2)}, ${fmt(min.y, 2)}) = ${fmt(min.z, 2)} m (${min.origem})<br>` +
-    `<span class="nota">Candidatos: pontos críticos do interior + pontos da fronteira do lote.</span>`;
+    `<b>Máximo global:</b> f(${fmt(max.x, 2)}, ${fmt(max.y, 2)}) = ${fmt(max.z, 2)} m<br>` +
+    `<b>Mínimo global:</b> f(${fmt(min.x, 2)}, ${fmt(min.y, 2)}) = ${fmt(min.z, 2)} m<br>` +
+    `<span class="nota">Definição 13: comparamos f nesses pontos com f em todos os pontos do lote (malha de 0,25 m). ` +
+    `O teste do Hessiano só diz se o ponto é extremo local.</span>`;
 }
 
 function painelNivelamento() {
@@ -240,22 +246,25 @@ function painelNivelamento() {
     html = `<div class="destaque">E(c) = Σ(fₖ − c)² &nbsp;→&nbsp; E'(c) = −2Σ(fₖ − c) = 0<br>
       c = Σfₖ / N = ${fmt(s.Sf, 2)} / ${s.N} = <b>${fmt(pl.c)} m</b> (média das cotas)</div>`;
   } else if (estado.plataforma === 'livre') {
-    html = `<div class="destaque">∂E/∂a = ∂E/∂b = ∂E/∂c = 0 (equações normais). Como Σx = Σy = Σxy = 0:<br>
-      a* = Σxf / Σx² = ${fmt(s.Sxf, 1)} / ${fmt(s.Sxx, 0)} = <b>${fmt(pl.a, 5)}</b><br>
-      b* = Σyf / Σy² = ${fmt(s.Syf, 1)} / ${fmt(s.Syy, 0)} = <b>${fmt(pl.b, 5)}</b><br>
-      c* = Σf / N = <b>${fmt(pl.c)}</b> &nbsp;·&nbsp; inclinação = |(a*, b*)| = <b>${pct(Math.hypot(pl.a, pl.b))}</b></div>`;
-  } else if (!pl.restricaoAtiva) {
-    html = `<div class="destaque">Plano livre: |(a*, b*)| = ${pct(pl.inclLivre)} ≤ m = ${pct(pl.m, 1)}.<br>
-      O ótimo está no <b>interior</b> da região permitida: a restrição não atua (λ = 0).<br>
-      a = ${fmt(pl.a, 5)}, b = ${fmt(pl.b, 5)}, c = ${fmt(pl.c)}</div>`;
+    html = `<div class="destaque">Pontos críticos de E (Σx = Σy = Σxy = 0 na malha):<br>
+      ∂E/∂c = 0 → c = Σf / N = <b>${fmt(pl.c)}</b><br>
+      ∂E/∂a = 0 → a = Σxf / Σx² = ${fmt(s.Sxf, 1)} / ${fmt(s.Sxx, 0)} = <b>${fmt(pl.a, 5)}</b><br>
+      ∂E/∂b = 0 → b = Σyf / Σy² = ${fmt(s.Syf, 1)} / ${fmt(s.Syy, 0)} = <b>${fmt(pl.b, 5)}</b><br>
+      Teste do Hessiano em E(a, b): E<sub>aa</sub> = 2Σx², E<sub>bb</sub> = 2Σy², E<sub>ab</sub> = 2Σxy = 0
+      → |H| &gt; 0 e E<sub>aa</sub> &gt; 0: <b>mínimo</b>.<br>
+      Inclinação = √(a² + b²) = <b>${pct(Math.hypot(pl.a, pl.b))}</b></div>`;
   } else {
-    html = `<div class="destaque alerta">Plano livre: |(a*, b*)| = <b>${pct(pl.inclLivre)}</b> &gt; m = ${pct(pl.m, 1)} → ótimo na fronteira a² + b² = m².</div>
-      <div class="destaque" style="margin-top:6px">
-      <b>Lagrange:</b> ∇E = λ∇g, &nbsp; g(a,b) = a² + b²<br>
-      2S(a − a*) = 2λa, &nbsp; 2S(b − b*) = 2λb, &nbsp; S = Σx² = ${fmt(pl.S, 0)}<br>
-      ⇒ (a, b) = m·(a*, b*)/|(a*, b*)| &nbsp; e &nbsp; λ = S(1 − |(a*,b*)|/m) = ${fmt(pl.lambda, 0)}<br>
-      a = <b>${fmt(pl.a, 5)}</b>, b = <b>${fmt(pl.b, 5)}</b>, c = <b>${fmt(pl.c)}</b><br>
-      <span class="mat">p(x, y) = ${fmt(pl.a, 5)}x + ${fmt(pl.b, 5)}y + ${fmt(pl.c, 3)}</span></div>`;
+    const [c1, c2] = pl.candidatos;
+    html = `<div class="destaque">
+      <b>Lagrange:</b> minimizar E(a, b) com g(a, b) = a² + b² = m² (m = ${pct(pl.m, 1)}).<br>
+      ∇E = λ∇g: &nbsp;S·a − Σxf = λa, &nbsp; S·b − Σyf = λb &nbsp;(S = Σx² = ${fmt(pl.S, 0)})<br>
+      ⇒ a = Σxf/(S − λ), &nbsp; b = Σyf/(S − λ)<br>
+      Em g = m²: &nbsp;S − λ = ± √(Σxf² + Σyf²) / m = ± ${fmt(pl.R / pl.m, 0)}</div>
+      <table class="tabela"><thead><tr><th>Candidato</th><th>λ</th><th>(a, b)</th><th>E</th></tr></thead><tbody>
+      ${[c1, c2].map(k => `<tr class="${k === pl.candidatos.find(q => q.E === pl.E) ? 'sel' : ''}"><td>sinal ${k.sinal > 0 ? '+' : '−'}</td>
+        <td>${fmt(k.lambda, 0)}</td><td>(${fmt(k.a, 5)}; ${fmt(k.b, 5)})</td><td>${fmt(k.E, 1)}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="destaque">O menor E é o ótimo: <span class="mat">p(x, y) = ${fmt(pl.a, 5)}x + ${fmt(pl.b, 5)}y + ${fmt(pl.c, 3)}</span></div>`;
   }
   html += `<p class="nota">E = ${fmt(pl.E, 1)} · corte = ${fmt(pl.corte, 0)} m³ · aterro = ${fmt(pl.aterro, 0)} m³</p>`;
   $('info-nivelamento').innerHTML = html;
