@@ -8,6 +8,8 @@ Projeto da disciplina de **Cálculo II** (Cálculo Diferencial de Várias Variá
 
 ## Como rodar
 
+**Online:** https://phmcd-bit.github.io/otimizacao-de-superficies/
+
 Abra o arquivo `index.html` no navegador (dois cliques). Não precisa de instalação nem de internet: a biblioteca de gráficos [Plotly](https://plotly.com/javascript/) está incluída em `lib/`.
 
 ## O modelo
