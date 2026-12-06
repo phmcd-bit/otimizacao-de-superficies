@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TopoCalc — Análise e Nivelamento de Terrenos</title>
+  <title>TopoCalc — Cálculo II aplicado a terrenos</title>
   <link rel="stylesheet" href="css/estilo.css">
   <script src="lib/plotly.min.js"></script>
 </head>
@@ -11,114 +11,28 @@
   <header>
     <div>
       <h1>TopoCalc</h1>
-      <p>Análise de terrenos irregulares e otimização do nivelamento com Cálculo II</p>
+      <p>Cálculo II aplicado a um terreno · use ◀ ▶ (ou as setas do teclado)</p>
     </div>
-    <div class="funcao">z = f(x, y) = z₀ + Σ Aᵢ · e<sup>−[(x−xᵢ)² + (y−yᵢ)²] / sᵢ</sup></div>
+    <div class="funcao">f(x, y) = 100 + 2·h(x/25) + 2·h(y/25), &nbsp; h(t) = 3t − t³</div>
   </header>
 
   <main>
-    <section class="graficos">
-      <div class="cartao">
-        <div class="cartao-topo">
-          <h2>Superfície 3D</h2>
-          <div class="legenda-mini" id="legenda3d"></div>
-        </div>
-        <div id="grafico3d" class="grafico"></div>
-      </div>
-      <div class="cartao">
-        <div class="cartao-topo">
-          <h2>Mapa topográfico <small>(clique para escolher um ponto)</small></h2>
-          <div class="alternar">
-            <button data-mapa="cota" class="ativo">Curvas de nível</button>
-            <button data-mapa="decl">Declividade (%)</button>
-          </div>
-        </div>
-        <div id="grafico2d" class="grafico"></div>
-      </div>
+    <section class="cartao grafico-cartao">
+      <div id="grafico" class="grafico"></div>
     </section>
 
     <aside class="painel">
-      <nav class="abas">
-        <button data-aba="terreno" class="ativo">1. Terreno</button>
-        <button data-aba="ponto">2. Ponto</button>
-        <button data-aba="criticos">3. Pontos críticos</button>
-        <button data-aba="nivelamento">4. Nivelamento</button>
+      <div class="topo-passo">
+        <span id="parte" class="parte"></span>
+        <span id="contador" class="contador"></span>
+      </div>
+      <h2 id="titulo"></h2>
+      <div id="conteudo" class="conteudo"></div>
+      <nav class="navegacao">
+        <button id="anterior" class="sec">◀ Anterior</button>
+        <div id="bolinhas" class="bolinhas"></div>
+        <button id="proximo">Próximo ▶</button>
       </nav>
-
-      <!-- ABA 1: TERRENO -->
-      <div class="aba" id="aba-terreno">
-        <h3>Domínio e imagem</h3>
-        <p>Lote D = [−50, 50] × [−50, 50] m. As derivadas parciais de f existem e são contínuas, então f é
-          <b>diferenciável</b> (Teorema 5) e, portanto, <b>contínua</b> (Teorema 4): o terreno não tem saltos.</p>
-        <div id="info-imagem" class="destaque"></div>
-        <h3>Feições do terreno</h3>
-        <p class="nota">Edite os parâmetros para gerar outro terreno: toda a análise é recalculada.</p>
-        <label class="linha">Cota base z₀ (m) <input type="number" id="base" step="1"></label>
-        <table class="tabela" id="tabela-feicoes">
-          <thead><tr><th>Feição</th><th>A (m)</th><th>xᵢ</th><th>yᵢ</th><th>sᵢ</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <div class="botoes">
-          <button id="aplicar">Aplicar</button>
-          <button id="aleatorio" class="sec">Terreno aleatório</button>
-          <button id="restaurar" class="sec">Restaurar padrão</button>
-        </div>
-      </div>
-
-      <!-- ABA 2: PONTO -->
-      <div class="aba oculto" id="aba-ponto">
-        <h3>Análise local em P</h3>
-        <div class="linha">
-          <label>x <input type="number" id="px" step="0.5"></label>
-          <label>y <input type="number" id="py" step="0.5"></label>
-          <button id="irPonto">Analisar</button>
-        </div>
-        <div id="info-ponto"></div>
-        <h3>Derivada direcional</h3>
-        <label class="linha">Direção θ = <span id="thetaVal">0</span>°
-          <input type="range" id="theta" min="0" max="359" value="0"></label>
-        <div id="info-direcional" class="destaque"></div>
-        <div class="botoes">
-          <label class="chk"><input type="checkbox" id="mostrarTangente" checked> Plano tangente no 3D</label>
-          <label class="chk"><input type="checkbox" id="mostrarAgua" checked> Caminho da água</label>
-        </div>
-        <div id="info-agua" class="nota"></div>
-      </div>
-
-      <!-- ABA 3: PONTOS CRÍTICOS -->
-      <div class="aba oculto" id="aba-criticos">
-        <h3>Solução de ∇f(x, y) = (0, 0)</h3>
-        <p class="nota">O programa procura, por tentativas cada vez mais finas, os pontos do lote onde o gradiente
-          é zero, e classifica cada um pelo teste do Hessiano |Hf| = f<sub>xx</sub>f<sub>yy</sub> − (f<sub>xy</sub>)².</p>
-        <table class="tabela" id="tabela-criticos">
-          <thead><tr><th>Ponto (x, y)</th><th>z (m)</th><th>|Hf|</th><th>f<sub>xx</sub></th><th>Tipo</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <h3>Extremos globais no lote</h3>
-        <div id="info-globais" class="destaque"></div>
-      </div>
-
-      <!-- ABA 4: NIVELAMENTO -->
-      <div class="aba oculto" id="aba-nivelamento">
-        <h3>Plataforma p(x, y) = a·x + b·y + c</h3>
-        <p class="nota">Minimizar E(a,b,c) = Σ [f(xₖ,yₖ) − p(xₖ,yₖ)]² sobre uma malha de levantamento
-          (400 pontos, células de 5 m × 5 m).</p>
-        <div class="alternar largo" id="escolhaPlataforma">
-          <button data-plat="horizontal">Horizontal</button>
-          <button data-plat="livre">Inclinada livre</button>
-          <button data-plat="restrita" class="ativo">Caimento fixo (Lagrange)</button>
-        </div>
-        <label class="linha">Caimento exigido m = <span id="mVal">2.0</span>%
-          <input type="range" id="mMax" min="0.5" max="8" step="0.1" value="2"></label>
-        <div id="info-nivelamento"></div>
-        <h3>Comparação</h3>
-        <table class="tabela" id="tabela-comparacao">
-          <thead><tr><th>Plataforma</th><th>Inclinação</th><th>E</th><th>Corte (m³)</th><th>Aterro (m³)</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <h3>Local mais plano para a obra</h3>
-        <div id="info-local" class="nota"></div>
-      </div>
     </aside>
   </main>
 
