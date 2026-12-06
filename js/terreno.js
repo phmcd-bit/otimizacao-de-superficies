@@ -1,27 +1,31 @@
-// Terreno: altura z = f(x, y) em metros, dentro de uma área circular de raio 50 m.
-// f(x, y) = 100 + 0,06x + 0,08y − 0,002(x² + y²)
+// Terreno: altura z = f(x, y) em metros, numa área circular de raio R.
+// f(x, y) = c + a·x + b·y − k·(x² + y²)
+// Os números c, a, b, k e R são digitados na tela (o exemplo padrão está abaixo).
 
-const RAIO = 50;
+const PADRAO = { c: 100, a: 0.06, b: 0.08, k: 0.002, R: 50 };
+const P = { ...PADRAO };
 
 function f(x, y) {
-  return 100 + 0.06 * x + 0.08 * y - 0.002 * (x * x + y * y);
+  return P.c + P.a * x + P.b * y - P.k * (x * x + y * y);
 }
 
 // Derivadas parciais
-function fx(x, y) { return 0.06 - 0.004 * x; }
-function fy(x, y) { return 0.08 - 0.004 * y; }
+function fx(x, y) { return P.a - 2 * P.k * x; }
+function fy(x, y) { return P.b - 2 * P.k * y; }
 
 // Derivadas de 2ª ordem (constantes)
-const FXX = -0.004, FYY = -0.004, FXY = 0;
+function fxx() { return -2 * P.k; }
+function fyy() { return -2 * P.k; }
+function fxy() { return 0; }
 
 function dentroDaArea(x, y) {
-  return x * x + y * y <= RAIO * RAIO;
+  return x * x + y * y <= P.R * P.R + 1e-9;
 }
 
-// Grade para desenhar: fora do círculo fica vazio (null)
+// Grade para desenhar o mapa: fora do círculo fica vazio (null)
 function amostrarSuperficie(passo) {
   const xs = [], ys = [], z = [];
-  for (let v = -RAIO; v <= RAIO + 1e-9; v += passo) { xs.push(v); ys.push(v); }
+  for (let v = -P.R; v <= P.R + 1e-9; v += passo) { xs.push(v); ys.push(v); }
   for (const y of ys) z.push(xs.map(x => (dentroDaArea(x, y) ? f(x, y) : null)));
   return { xs, ys, z };
 }

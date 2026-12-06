@@ -13,7 +13,7 @@
       <h1>TopoCalc · Terraplanagem</h1>
       <p>Quanto de terra tirar e quanto colocar para deixar o terreno plano</p>
     </div>
-    <div class="funcao">f(x, y) = 100 + 0,06x + 0,08y − 0,002(x² + y²) &nbsp;·&nbsp; área: x² + y² ≤ 50²</div>
+    <div id="funcao" class="funcao"></div>
   </header>
 
   <main>
@@ -27,9 +27,24 @@
     </section>
 
     <aside class="painel">
+      <h2>Terreno</h2>
+      <p class="formula-entrada">f(x, y) = <b>c</b> + <b>a</b>·x + <b>b</b>·y − <b>k</b>·(x² + y²) &nbsp; raio <b>R</b></p>
+      <form id="entrada" class="entrada" autocomplete="off">
+        <label>c <input name="c" inputmode="decimal"></label>
+        <label>a <input name="a" inputmode="decimal"></label>
+        <label>b <input name="b" inputmode="decimal"></label>
+        <label>k <input name="k" inputmode="decimal"></label>
+        <label>R (m) <input name="R" inputmode="decimal"></label>
+        <div class="acoes">
+          <button type="submit">Calcular</button>
+          <button type="button" id="exemplo" class="sec">Exemplo</button>
+        </div>
+        <p id="erro" class="erro"></p>
+      </form>
+
       <h2>Altura da plataforma</h2>
-      <div class="altura"><span id="hValor">97,50</span> m</div>
-      <input id="hSlider" type="range" min="88" max="103" step="0.05" value="97.5">
+      <div class="altura"><span id="hValor"></span> m</div>
+      <input id="hSlider" type="range">
       <div class="botoes">
         <button data-alvo="max">Ponto mais alto<br><small id="bMax"></small></button>
         <button data-alvo="eq">Equilíbrio<br><small id="bEq"></small></button>

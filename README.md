@@ -14,6 +14,7 @@ Ou abra o arquivo `index.html` no navegador (dois cliques). Não precisa de inst
 
 A aplicação é uma tela só:
 
+- **Terreno:** digite c, a, b, k e R e clique em Calcular. O botão Exemplo volta ao terreno padrão.
 - **Barra da altura:** muda a altura h da plataforma.
 - **Três botões:** ponto mais alto, equilíbrio (tirar = colocar) e ponto mais baixo.
 - **Volumes:** quanto tirar, quanto colocar e se sobra ou falta terra.
@@ -22,8 +23,10 @@ A aplicação é uma tela só:
 ## O modelo
 
 ```
-f(x, y) = 100 + 0,06x + 0,08y − 0,002(x² + y²)      área: x² + y² ≤ 50²
+f(x, y) = c + a·x + b·y − k·(x² + y²)      área: x² + y² ≤ R²
 ```
+
+Exemplo usado na apresentação: c = 100, a = 0,06, b = 0,08, k = 0,002, R = 50.
 
 **1. Ponto crítico (interior).** fx = 0,06 − 0,004x = 0 → x = 15; fy = 0,08 − 0,004y = 0 → y = 20. f(15, 20) = 101,25 m. Hessiano: D = (−0,004)(−0,004) − 0² > 0 e fxx < 0 → máximo.
 
@@ -32,6 +35,8 @@ f(x, y) = 100 + 0,06x + 0,08y − 0,002(x² + y²)      área: x² + y² ≤ 50�
 **3. Comparação.** Máximo global 101,25 m em (15, 20); mínimo global 90 m em (−30, −40).
 
 ![Lagrange na borda](figuras/lagrange.png)
+
+**Para qualquer terreno digitado** f = c + a·x + b·y − k·(x² + y²): o ponto crítico é (a/(2k), b/(2k)), com D = 4k² > 0 (máximo se k > 0, mínimo se k < 0; só conta se estiver dentro do círculo); Lagrange dá os pontos ±R·(a, b)/√(a² + b²); o equilíbrio é h = c − k·R²/2.
 
 **4. Volume.** A área é dividida em quadradinhos de 0,5 m (ΔA = 0,25 m²):
 

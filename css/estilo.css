@@ -21,7 +21,7 @@ main { display: grid; grid-template-columns: 1fr 1fr 400px; gap: 14px; padding: 
 .txt-aterro { color: var(--aterro); }
 
 .painel { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 18px 20px; overflow-y: auto; min-height: 0; }
-.painel h2 { margin: 0; font-size: 16px; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+.painel h2 { margin: 0 0 2px; font-size: 16px; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
 .altura { font-size: 44px; font-weight: 700; color: var(--primaria); margin: 2px 0 6px; }
 input[type=range] { width: 100%; accent-color: var(--primaria); }
 .botoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
@@ -51,3 +51,15 @@ details p { margin: 0 0 8px; line-height: 1.45; font-size: 15px; }
   main { grid-template-columns: 1fr; height: auto; }
   .grafico-cartao { height: 480px; }
 }
+
+.formula-entrada { font-family: "Cambria Math", Georgia, serif; font-size: 16px; margin: 4px 0 8px; }
+.entrada { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
+.entrada label { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; color: var(--suave); }
+.entrada input { font: inherit; font-size: 16px; font-weight: 400; color: var(--texto); width: 100%; padding: 6px; border: 1px solid var(--borda); border-radius: 6px; }
+.entrada input:focus { outline: 2px solid var(--primaria); border-color: var(--primaria); }
+.entrada .acoes { grid-column: 1 / -1; display: flex; gap: 8px; }
+.entrada .acoes button { font-family: inherit; font-size: 15px; padding: 7px 14px; border-radius: 8px; cursor: pointer; background: var(--primaria); color: #fff; border: 1px solid var(--primaria); }
+.entrada .acoes button.sec { background: #faf9f6; color: var(--texto); border-color: var(--borda); }
+.erro { grid-column: 1 / -1; margin: 0; color: #b5532d; font-size: 14px; }
+.erro:empty { display: none; }
+.aviso { background: #f9eeda; border-radius: 8px; padding: 8px 10px; font-size: 14px; }

@@ -1,33 +1,39 @@
-// Máximos e mínimos de f na área circular x² + y² ≤ 50².
+// Máximos e mínimos de f na área circular x² + y² ≤ R².
 
 // 1) Ponto crítico no interior: fx = 0 e fy = 0
-//    0,06 − 0,004x = 0 → x = 15      0,08 − 0,004y = 0 → y = 20
+//    a − 2kx = 0 → x = a/(2k)      b − 2ky = 0 → y = b/(2k)
 function pontoCritico() {
-  const x = 0.06 / 0.004, y = 0.08 / 0.004;
-  const D = FXX * FYY - FXY * FXY;           // teste do Hessiano
+  if (P.k === 0) return null;                       // sem termo x² + y²: não há ponto crítico isolado
+  const x = P.a / (2 * P.k), y = P.b / (2 * P.k);
+  const D = fxx() * fyy() - fxy() ** 2;            // teste do Hessiano: D = 4k²
   let tipo = 'sela';
-  if (D > 0) tipo = FXX < 0 ? 'máximo' : 'mínimo';
-  return { x, y, z: f(x, y), D, tipo };
+  if (D > 0) tipo = fxx() < 0 ? 'máximo' : 'mínimo';
+  return { x, y, z: f(x, y), D, tipo, dentro: dentroDaArea(x, y) };
 }
 
-// 2) Lagrange na borda g(x, y) = x² + y² = 2500
-//    ∇f = λ∇g:  0,06 − 0,004x = 2λx  e  0,08 − 0,004y = 2λy
-//    Isolando λ e igualando: 0,06/x = 0,08/y → y = 4x/3
-//    Na borda: x² + (16/9)x² = 2500 → x² = 900 → x = ±30
+// 2) Lagrange na borda g(x, y) = x² + y² = R²
+//    ∇f = λ∇g:  a − 2kx = 2λx  e  b − 2ky = 2λy
+//    Isolando λ: λ = a/(2x) − k = b/(2y) − k  →  a/x = b/y  →  y = (b/a)·x
+//    Na borda: x = ±R·a/√(a² + b²),  y = ±R·b/√(a² + b²)
 function candidatosLagrange() {
-  return [30, -30].map(x => {
-    const y = 4 * x / 3;
-    const lambda = fx(x, y) / (2 * x);
+  const n = Math.hypot(P.a, P.b);
+  if (n === 0) return [];                           // a = b = 0: f é igual em toda a borda
+  return [1, -1].map(s => {
+    const x = s * P.R * P.a / n, y = s * P.R * P.b / n;
+    const lambda = s * n / (2 * P.R) - P.k;
     return { x, y, z: f(x, y), lambda };
   });
 }
 
 // 3) Comparação: o maior valor é o máximo global e o menor, o mínimo global
 function extremosGlobais() {
+  const todos = [];
   const c = pontoCritico();
-  const todos = [{ ...c, origem: 'ponto crítico' },
-                 ...candidatosLagrange().map(p => ({ ...p, origem: 'Lagrange (borda)' }))];
-  const maximo = todos.reduce((a, b) => (b.z > a.z ? b : a));
-  const minimo = todos.reduce((a, b) => (b.z < a.z ? b : a));
+  if (c && c.dentro) todos.push({ ...c, origem: 'ponto crítico' });
+  const lag = candidatosLagrange();
+  if (lag.length) lag.forEach(p => todos.push({ ...p, origem: 'Lagrange (borda)' }));
+  else todos.push({ x: P.R, y: 0, z: f(P.R, 0), origem: 'borda (toda igual)' });
+  const maximo = todos.reduce((m, p) => (p.z > m.z ? p : m));
+  const minimo = todos.reduce((m, p) => (p.z < m.z ? p : m));
   return { todos, maximo, minimo };
 }

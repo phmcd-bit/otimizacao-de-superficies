@@ -4,16 +4,19 @@
 //   corte  = Σ (f − h)·ΔA  onde f > h
 //   aterro = Σ (h − f)·ΔA  onde f < h
 
-const LADO_CELULA = 0.5;               // metros → ΔA = 0,25 m²
+let LADO_CELULA = 0.5;
+let CELULAS = [];
 
-const CELULAS = (function () {
-  const alturas = [];
+// Refaz os quadradinhos (chamar quando c, a, b, k ou R mudarem).
+// Até 200 quadradinhos por lado: com R = 50, d = 0,5 m.
+function prepararCelulas() {
+  LADO_CELULA = Math.max(0.5, (2 * P.R) / 200);
   const d = LADO_CELULA;
-  for (let y = -RAIO + d / 2; y < RAIO; y += d)
-    for (let x = -RAIO + d / 2; x < RAIO; x += d)
-      if (dentroDaArea(x, y)) alturas.push(f(x, y));
-  return alturas;
-})();
+  CELULAS = [];
+  for (let y = -P.R + d / 2; y < P.R; y += d)
+    for (let x = -P.R + d / 2; x < P.R; x += d)
+      if (dentroDaArea(x, y)) CELULAS.push(f(x, y));
+}
 
 function volumes(h) {
   const dA = LADO_CELULA * LADO_CELULA;
@@ -25,12 +28,11 @@ function volumes(h) {
   return { corte, aterro, saldo: corte - aterro };
 }
 
-// Altura de equilíbrio (tirar = colocar): corte − aterro = Σ(f − h)·ΔA = 0
-// → h = média das alturas
+// Altura de equilíbrio (tirar = colocar): Σ (f − h)·ΔA = 0 → h = média das alturas.
+// No círculo a média de x e de y é 0 e a de x² + y² é R²/2, então a média exata é c − k·R²/2.
 function alturaEquilibrio() {
   return CELULAS.reduce((s, z) => s + z, 0) / CELULAS.length;
 }
-
-function areaTotal() {
-  return CELULAS.length * LADO_CELULA * LADO_CELULA;
+function alturaEquilibrioExata() {
+  return P.c - P.k * P.R * P.R / 2;
 }
