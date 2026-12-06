@@ -6,6 +6,14 @@ Projeto da disciplina de **Cálculo II**. Usa dois conteúdos: **máximos e mín
 
 ![Terreno em 3D](figuras/terreno3d.png)
 
+## Por que isso importa na computação
+
+- **O relevo vira dado:** drones, topografia e mapas digitais guardam o terreno no computador como uma função z = f(x, y).
+- **Software de obra:** programas de terraplanagem calculam corte e aterro para orçar caminhões, máquinas e prazo.
+- **Conta que só o computador faz:** o volume exige somar cerca de 31 mil quadradinhos e refazer tudo a cada nova altura.
+
+O Cálculo diz **onde** estão o ponto mais alto e o mais baixo; o computador faz as contas repetitivas.
+
 ## Como rodar
 
 **Online:** https://phmcd-bit.github.io/otimizacao-de-superficies/
@@ -27,6 +35,15 @@ f(x, y) = c + a·x + b·y − k·(x² + y²)      área: x² + y² ≤ R²
 ```
 
 Exemplo usado na apresentação: c = 100, a = 0,06, b = 0,08, k = 0,002, R = 50.
+
+| Letra | Significado |
+| --- | --- |
+| c | altura do centro: f(0, 0) = c |
+| a, b | inclinação para o leste (x) e para o norte (y): fx(0, 0) = a, fy(0, 0) = b |
+| k | curvatura: k > 0 é morro, k < 0 é bacia, k = 0 é rampa reta (fxx = fyy = −2k) |
+| R | raio da área da obra, em metros |
+
+A função é um modelo montado de duas peças: uma rampa (a·x + b·y), que sozinha seria um plano sem máximo nem mínimo, e um morro (−k(x² + y²)), que cria o topo. A área é um círculo porque a borda vira uma restrição só, x² + y² = R², e o Lagrange fica igual ao exercício de extremos de xy com x² + y² = 1; num retângulo seria preciso analisar 4 lados e 4 cantos.
 
 **1. Ponto crítico (interior).** Dentro da área, todo máximo ou mínimo tem fx = fy = 0. fx = 0,06 − 0,004x = 0 → x = 15; fy = 0,08 − 0,004y = 0 → y = 20. f(15, 20) = 101,25 m. Hessiano: |Hf| = (−0,004)(−0,004) − 0² > 0 e fxx < 0 → máximo.
 
@@ -55,6 +72,19 @@ Tirar = colocar quando h é a média das alturas (≈ 97,5 m).
 
 ![Corte e aterro nas três alturas](figuras/corte_aterro.png)
 
+## Do Cálculo para o código
+
+| No Cálculo | No programa (`js/`) |
+| --- | --- |
+| f(x, y) = c + ax + by − k(x² + y²) | `f(x, y)` devolve a altura do ponto |
+| fx = a − 2kx, fy = b − 2ky | `fx`, `fy` |
+| fx = fy = 0 → (a/(2k), b/(2k)) e teste do \|Hf\| | `pontoCritico()` aplica a fórmula, classifica e confere se está no círculo |
+| ∇f = λ∇g → dois pontos na borda | `candidatosLagrange()` calcula os pontos e λ |
+| Comparar os valores de f | `extremosGlobais()` pega o maior e o menor |
+| Σ (f − h)·ΔA | `volumes(h)` soma os quadradinhos num laço |
+
+O programa não procura o máximo por tentativa: usa as fórmulas resolvidas à mão. Só a soma do volume é feita quadradinho por quadradinho.
+
 ## Estrutura
 
 ```
@@ -68,3 +98,9 @@ lib/plotly.min.js          biblioteca de gráficos (licença MIT)
 figuras/                   figuras usadas na apresentação
 scripts/gerar_figuras.py   gera as figuras: python gerar_figuras.py <pasta-de-saída>
 ```
+
+## Limitações e desdobramentos
+
+**Limitações:** o terreno é dado por fórmula, não medido; só aceita esse formato de função e área circular; o volume é aproximado por quadradinhos.
+
+**Desdobramentos:** usar medições reais (drone ou topografia), aceitar lotes retangulares (Lagrange em cada lado) e calcular o volume exato com integral dupla.
