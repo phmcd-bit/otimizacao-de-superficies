@@ -3,36 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TopoCalc — Cálculo II aplicado a terrenos</title>
+  <title>TopoCalc — Terraplanagem com Cálculo II</title>
   <link rel="stylesheet" href="css/estilo.css">
   <script src="lib/plotly.min.js"></script>
 </head>
 <body>
   <header>
     <div>
-      <h1>TopoCalc</h1>
-      <p>Cálculo II aplicado a um terreno · use ◀ ▶ (ou as setas do teclado)</p>
+      <h1>TopoCalc · Terraplanagem</h1>
+      <p>Quanto de terra tirar e quanto colocar para deixar o terreno plano</p>
     </div>
-    <div class="funcao">f(x, y) = 100 + 2·h(x/25) + 2·h(y/25), &nbsp; h(t) = 3t − t³</div>
+    <div class="funcao">f(x, y) = 100 + 0,06x + 0,08y − 0,002(x² + y²) &nbsp;·&nbsp; área: x² + y² ≤ 50²</div>
   </header>
 
   <main>
     <section class="cartao grafico-cartao">
-      <div id="grafico" class="grafico"></div>
+      <div class="rotulo">Terreno e plataforma (3D)</div>
+      <div id="g3d" class="grafico"></div>
+    </section>
+    <section class="cartao grafico-cartao">
+      <div class="rotulo">Vista de cima: <b class="txt-corte">tirar</b> e <b class="txt-aterro">colocar</b></div>
+      <div id="gmapa" class="grafico"></div>
     </section>
 
     <aside class="painel">
-      <div class="topo-passo">
-        <span id="parte" class="parte"></span>
-        <span id="contador" class="contador"></span>
+      <h2>Altura da plataforma</h2>
+      <div class="altura"><span id="hValor">97,50</span> m</div>
+      <input id="hSlider" type="range" min="88" max="103" step="0.05" value="97.5">
+      <div class="botoes">
+        <button data-alvo="max">Ponto mais alto<br><small id="bMax"></small></button>
+        <button data-alvo="eq">Equilíbrio<br><small id="bEq"></small></button>
+        <button data-alvo="min">Ponto mais baixo<br><small id="bMin"></small></button>
       </div>
-      <h2 id="titulo"></h2>
-      <div id="conteudo" class="conteudo"></div>
-      <nav class="navegacao">
-        <button id="anterior" class="sec">◀ Anterior</button>
-        <div id="bolinhas" class="bolinhas"></div>
-        <button id="proximo">Próximo ▶</button>
-      </nav>
+
+      <div class="volumes">
+        <div class="vol corte"><span>Tirar (corte)</span><b id="vCorte"></b></div>
+        <div class="vol aterro"><span>Colocar (aterro)</span><b id="vAterro"></b></div>
+      </div>
+      <div id="saldo" class="saldo"></div>
+
+      <details>
+        <summary>Como o Cálculo II entra</summary>
+        <div id="explicacao"></div>
+      </details>
     </aside>
   </main>
 

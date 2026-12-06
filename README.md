@@ -1,67 +1,64 @@
 # Otimização de superfícies — TopoCalc
 
-Aplicação web que representa um terreno como uma função de duas variáveis e usa Cálculo II para responder perguntas de obra: onde é mais alto e mais baixo, quão inclinado é cada ponto, onde construir e onde a água acumula.
+Aplicação web de **terraplanagem**: calcula quanta terra tirar (corte) e quanta colocar (aterro) para deixar um terreno plano numa altura h.
 
-Projeto da disciplina de **Cálculo II** (Cálculo Diferencial de Várias Variáveis).
+Projeto da disciplina de **Cálculo II**. Usa dois conteúdos: **máximos e mínimos** (ponto crítico e teste do Hessiano) e **multiplicadores de Lagrange**.
 
-![Superfície do terreno](figuras/superficie3d.png)
+![Terreno em 3D](figuras/terreno3d.png)
 
 ## Como rodar
 
 **Online:** https://phmcd-bit.github.io/otimizacao-de-superficies/
 
-Abra o arquivo `index.html` no navegador (dois cliques). Não precisa de instalação nem de internet: a biblioteca de gráficos [Plotly](https://plotly.com/javascript/) está incluída em `lib/`.
+Ou abra o arquivo `index.html` no navegador (dois cliques). Não precisa de instalação nem de internet: a biblioteca de gráficos [Plotly](https://plotly.com/javascript/) está em `lib/`.
 
-A aplicação funciona em **modo guiado**: 10 passos, na mesma ordem da apresentação. Use os botões ◀ ▶ ou as setas do teclado. No último passo, clique em qualquer ponto do mapa.
+A aplicação é uma tela só:
+
+- **Barra da altura:** muda a altura h da plataforma.
+- **Três botões:** ponto mais alto, equilíbrio (tirar = colocar) e ponto mais baixo.
+- **Volumes:** quanto tirar, quanto colocar e se sobra ou falta terra.
+- **Como o Cálculo II entra:** mostra as contas.
 
 ## O modelo
 
-O lote é o quadrado D = [−40, 40] × [−40, 40] (metros) e a altura do terreno é
-
 ```
-f(x, y) = 100 + 2·h(u) + 2·h(v),   h(t) = 3t − t³,   u = x/25,   v = y/25
+f(x, y) = 100 + 0,06x + 0,08y − 0,002(x² + y²)      área: x² + y² ≤ 50²
 ```
 
-É um polinômio, escolhido para que todas as contas saiam à mão. O terreno tem um morro em (25, 25) com 108 m, uma depressão em (−25, −25) com 92 m e duas selas com 100 m.
+**1. Ponto crítico (interior).** fx = 0,06 − 0,004x = 0 → x = 15; fy = 0,08 − 0,004y = 0 → y = 20. f(15, 20) = 101,25 m. Hessiano: D = (−0,004)(−0,004) − 0² > 0 e fxx < 0 → máximo.
 
-## Conteúdos de Cálculo II aplicados
+**2. Lagrange (borda x² + y² = 2500).** ∇f = λ∇g leva a y = 4x/3 e x = ±30. Candidatos: (30, 40) com 100 m e (−30, −40) com 90 m.
 
-| Conteúdo | Uso no projeto |
-| --- | --- |
-| Funções de várias variáveis | Terreno z = f(x, y), domínio (lote), imagem [92, 108] m, curvas de nível |
-| Limites e continuidade | f é polinômio, logo contínua |
-| Derivadas parciais e de ordem superior | f_x = (6/25)(1 − u²), f_y = (6/25)(1 − v²); f_xx = −12u/625; Clairaut-Schwarz |
-| Regra da cadeia | Derivadas com du/dx = 1/25; Caso I na reta r(t) = (t, t): dz/dt = (12/25)(1 − t²/625) |
-| Gradiente e derivada direcional | Declividade = \|∇f\| × 100% (33,9% na origem); D_u f = 0,24(cos θ + sen θ); água segue −∇f |
-| Diferenciabilidade e plano tangente | z = 100 + 0,24x + 0,24y perto da origem (erro de 1 mm em (2, 1)) |
-| Máximos e mínimos | Pontos críticos (±25, ±25) à mão, teste do Hessiano \|Hf\| = 144uv/625², extremos globais pela definição |
-| Multiplicadores de Lagrange | Ponto mais alto e mais baixo da estrada y = x + 30 |
+**3. Comparação.** Máximo global 101,25 m em (15, 20); mínimo global 90 m em (−30, −40).
 
-## Otimização
+![Lagrange na borda](figuras/lagrange.png)
 
-1. **Plataforma horizontal:** E(c) = Σ(fₖ − c)², E′(c) = 0, c = média = 100 m; corte = aterro = 10.798 m³.
-2. **Onde construir:** nos pontos críticos o terreno é plano; o topo do morro é o melhor (a água escorre para fora).
-3. **Estrada de acesso (detalhada):** máximo e mínimo de f sobre g(x, y) = y − x = 30. De ∇f = λ∇g, somando as duas equações sai u² + v² = 2; com v = u + 1,2, fica u² + 1,2u − 0,28 = 0, então u = 0,2 ou u = −1,4.
+**4. Volume.** A área é dividida em quadradinhos de 0,5 m (ΔA = 0,25 m²):
 
-| Ponto | Origem | Altura (m) |
+```
+tirar   = Σ (f − h)·ΔA   onde f > h
+colocar = Σ (h − f)·ΔA   onde f < h
+```
+
+Tirar = colocar quando h é a média das alturas (≈ 97,5 m).
+
+| Altura h (m) | Tirar (m³) | Colocar (m³) |
 | --- | --- | --- |
-| (5, 35) | Lagrange | 104,10: mais alto (caixa d'água) |
-| (−35, −5) | Lagrange | 95,90: mais baixo (bueiro) |
-| (−40, −10) | ponta da estrada | 96,32 |
-| (10, 40) | ponta da estrada | 103,68 |
+| 90 (mínimo) | 58.920 | 0 |
+| ≈ 97,5 (equilíbrio) | 9.588 | 9.588 |
+| 101,25 (máximo) | 0 | 29.471 |
 
-![Estrada e pontos de Lagrange](figuras/estrada.png)
+![Corte e aterro nas três alturas](figuras/corte_aterro.png)
 
 ## Estrutura
 
 ```
-index.html                 página da aplicação (modo guiado)
+index.html                 página da aplicação
 css/estilo.css             visual
-js/terreno.js              f(x, y), derivadas parciais e de 2ª ordem
-js/analise.js              pontos críticos, teste do Hessiano, plano tangente,
-                           derivada direcional, caminho da água
-js/otimizacao.js           plataforma horizontal e Lagrange na estrada
-js/interface.js            os 10 passos e os gráficos
+js/terreno.js              f(x, y) e derivadas
+js/analise.js              ponto crítico, Hessiano, Lagrange, extremos globais
+js/otimizacao.js           volumes de corte e aterro, altura de equilíbrio
+js/interface.js            gráficos e controles
 lib/plotly.min.js          biblioteca de gráficos (licença MIT)
 figuras/                   figuras usadas na apresentação
 scripts/gerar_figuras.py   gera as figuras: python gerar_figuras.py <pasta-de-saída>

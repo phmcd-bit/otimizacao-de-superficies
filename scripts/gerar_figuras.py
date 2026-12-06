@@ -4,97 +4,72 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap, ListedColormap, BoundaryNorm
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
 out = sys.argv[1]
-
-def h(t): return 3 * t - t ** 3
-def f(x, y): return 100 + 2 * h(x / 25) + 2 * h(y / 25)
-def grad(x, y): return 0.24 * (1 - (x / 25) ** 2), 0.24 * (1 - (y / 25) ** 2)
+R = 50
+def f(x, y): return 100 + 0.06 * x + 0.08 * y - 0.002 * (x * x + y * y)
 
 BG = '#FBFBF8'
 plt.rcParams.update({'font.size': 15, 'axes.facecolor': BG, 'figure.facecolor': BG, 'savefig.facecolor': BG,
                      'axes.edgecolor': '#9a978f', 'text.color': '#23262b', 'axes.labelcolor': '#23262b'})
-cm = LinearSegmentedColormap.from_list('t', ['#3f6fa6', '#9cc3a5', '#e8e2c2', '#c9a36b', '#8a5a32'])
-g = np.linspace(-40, 40, 161); X, Y = np.meshgrid(g, g); Z = f(X, Y)
-crit = [(25, 25, 'Máximo (morro) 108 m', '#2f6b4f', '^'), (-25, -25, 'Mínimo (depressão) 92 m', '#2563a8', 'v'),
-        (25, -25, 'Sela 100 m', '#b5532d', 'X'), (-25, 25, 'Sela 100 m', '#b5532d', 'X')]
+terra = LinearSegmentedColormap.from_list('t', ['#3f6fa6', '#9cc3a5', '#e8e2c2', '#c9a36b', '#8a5a32'])
+difcm = LinearSegmentedColormap.from_list('d', ['#2f6fa6', '#f7f5ef', '#9a5b2e'])
 
-def eixos3d(ax, elev=30, azim=-35):
-    ax.set_box_aspect((1, 1, 0.42), zoom=1.25); ax.view_init(elev, azim)
-    ax.set_xlabel('x (m)'); ax.set_ylabel('y (m)'); ax.set_zlabel('z (m)', labelpad=6)
-    for p in (ax.xaxis.pane, ax.yaxis.pane, ax.zaxis.pane): p.set_facecolor(BG)
+g = np.linspace(-R, R, 401); X, Y = np.meshgrid(g, g); Z = f(X, Y)
+fora = X ** 2 + Y ** 2 > R ** 2
+Zm = np.ma.array(Z, mask=fora)
+t = np.linspace(0, 2 * np.pi, 361)
 
-def base(ax, rot=True):
-    cf = ax.contourf(X, Y, Z, levels=np.arange(92, 108.5, 0.5), cmap=cm, vmin=92, vmax=108)
-    cs = ax.contour(X, Y, Z, levels=np.arange(93, 108, 1), colors='k', linewidths=0.6, alpha=0.5)
-    if rot: ax.clabel(cs, fontsize=10, fmt='%d')
-    ax.set_aspect('equal'); ax.set_xlabel('x (m)'); ax.set_ylabel('y (m)')
-    return cf
+def mapa(ax):
+    ax.plot(R * np.cos(t), R * np.sin(t), color='#23262b', lw=2)
+    ax.set_aspect('equal'); ax.set_xlim(-56, 56); ax.set_ylim(-56, 56)
+    ax.set_xlabel('x (m)'); ax.set_ylabel('y (m)')
 
-def rotulo(ax, x, y, t, dy=14):
-    ax.annotate(t, (x, y), xytext=(0, dy), textcoords='offset points', ha='center', fontsize=13, weight='bold',
-                bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='none', alpha=0.85))
+def ponto(ax, x, y, txt, cor, dx=0, dy=14, mk='o'):
+    ax.plot(x, y, mk, color=cor, ms=11, mec='white', mew=2, zorder=5)
+    ax.annotate(txt, (x, y), xytext=(dx, dy), textcoords='offset points', ha='center', fontsize=13, weight='bold',
+                color=cor, bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='none', alpha=0.9), zorder=6)
 
-# 1) superfície 3D
+# 1) terreno em 3D (grade polar: borda redonda)
+r, a = np.meshgrid(np.linspace(0, R, 60), np.linspace(0, 2 * np.pi, 145))
+PX, PY = r * np.cos(a), r * np.sin(a); PZ = f(PX, PY)
 fig = plt.figure(figsize=(10, 7.5)); ax = fig.add_subplot(projection='3d')
-ax.plot_surface(X, Y, Z, cmap=cm, rstride=2, cstride=2, linewidth=0, vmin=92, vmax=108)
-ax.contour(X, Y, Z, levels=np.arange(93, 108, 1), colors='k', linewidths=0.4, alpha=0.5, offset=None)
-for x, y, t, c, m in crit: ax.scatter([x], [y], [f(x, y) + 0.4], color=c, s=70, depthshade=False, edgecolor='white', zorder=10)
-eixos3d(ax); plt.tight_layout()
-plt.savefig(out + '/superficie3d.png', dpi=150, bbox_inches='tight', pad_inches=0.15); plt.close()
+ax.plot_surface(PX, PY, PZ, facecolors=terra((PZ - 90) / 11.25), rstride=1, cstride=1, linewidth=0, antialiased=False, shade=True)
+ax.set_box_aspect((1, 1, 0.45), zoom=1.2); ax.view_init(26, -125)
+ax.set_xlabel('x (m)'); ax.set_ylabel('y (m)'); ax.set_zlabel('z (m)', labelpad=6)
+for p in (ax.xaxis.pane, ax.yaxis.pane, ax.zaxis.pane): p.set_facecolor(BG)
+ax.scatter([15], [20], [101.6], color='#8a5a32', s=60, depthshade=False)
+ax.text(15, 20, 104.5, 'máximo 101,25 m', ha='center', fontsize=13, weight='bold', color='#8a5a32')
+fig.savefig(f'{out}/terreno3d.png', dpi=110, bbox_inches='tight'); plt.close(fig)
 
-# 2) curvas de nível com pontos críticos
-fig, ax = plt.subplots(figsize=(8.5, 7.5)); cf = base(ax)
-for x, y, t, c, m in crit:
-    ax.scatter(x, y, color=c, marker=m, s=170, edgecolor='white', linewidth=1.5, zorder=5); rotulo(ax, x, y, t)
-fig.colorbar(cf, ax=ax, label='z (m)', shrink=0.85)
-plt.tight_layout(); plt.savefig(out + '/curvas.png', dpi=150); plt.close()
+# 2) curvas de nível + Lagrange na borda
+fig, ax = plt.subplots(figsize=(8.4, 8))
+ax.contourf(X, Y, Zm, levels=np.arange(86, 102, 0.5), cmap=terra, vmin=90, vmax=101.25)
+cs = ax.contour(X, Y, Zm, levels=[90, 92, 94, 96, 98, 100, 101], colors='k', linewidths=0.7, alpha=0.55)
+ax.clabel(cs, fontsize=11, fmt='%d')
+mapa(ax)
+ax.plot([0, 30], [0, 40], ls=':', color='#555', lw=1.2); ax.plot([0, -30], [0, -40], ls=':', color='#555', lw=1.2)
+ponto(ax, 15, 20, 'Máximo (15, 20)\n101,25 m', '#8a5a32', dy=-48, mk='^')
+ponto(ax, 30, 40, '(30, 40) · 100 m', '#2f6b4f', dx=-20, dy=12)
+ponto(ax, -30, -40, '(−30, −40) · 90 m', '#2f6fa6', dx=30, dy=-26, mk='v')
+fig.savefig(f'{out}/lagrange.png', dpi=110, bbox_inches='tight'); plt.close(fig)
 
-# 3) declividade
-gx, gy = grad(X, Y); D = 100 * np.hypot(gx, gy)
-fig, ax = plt.subplots(figsize=(8.5, 7.5))
-cmap = ListedColormap(['#2e7d4f', '#9cc46a', '#e8b04a', '#c0392b']); norm = BoundaryNorm([0, 5, 15, 30, 45], 4)
-im = ax.pcolormesh(X, Y, D, cmap=cmap, norm=norm, shading='auto')
-ax.contour(X, Y, Z, levels=np.arange(93, 108, 1), colors='k', linewidths=0.5, alpha=0.45)
-ax.scatter(0, 0, color='k', s=60, zorder=5); rotulo(ax, 0, 0, 'P: 33,9%')
-ax.set_aspect('equal'); ax.set_xlabel('x (m)'); ax.set_ylabel('y (m)')
-cb = fig.colorbar(im, ax=ax, shrink=0.85, ticks=[2.5, 10, 22.5, 37.5])
-cb.ax.set_yticklabels(['< 5%\nplano', '5–15%\nmoderado', '15–30%\nforte', '≥ 30%\nrestrito'])
-plt.tight_layout(); plt.savefig(out + '/declividade.png', dpi=150); plt.close()
-
-# 4) regra da cadeia + caminho da água
-fig, ax = plt.subplots(figsize=(8.5, 7.5)); base(ax)
-ax.plot([-40, 40], [-40, 40], ls=':', color='#23262b', lw=2, label='r(t) = (t, t)')
-for x0, y0 in [(0, 0), (35, -5), (-10, 35), (10, -35)]:
-    p = np.array([x0, y0], float); pts = [p.copy()]
-    for _ in range(3000):
-        a, b = grad(*p); nn = np.hypot(a, b)
-        if nn < 1e-3: break
-        q = p - 0.5 * np.array([a, b]) / nn
-        if abs(q).max() > 40 or f(*q) >= f(*p): break
-        p = q; pts.append(p.copy())
-    pts = np.array(pts); ax.plot(pts[:, 0], pts[:, 1], color='#1e88e5', lw=3.5, label='água' if (x0, y0) == (0, 0) else None)
-    ax.scatter([x0], [y0], color='#1e88e5', s=55, zorder=6, edgecolor='white')
-ax.annotate('', xy=(12, 12), xytext=(0, 0), arrowprops=dict(arrowstyle='-|>', color='#2f6b4f', lw=3, mutation_scale=22))
-rotulo(ax, 12, 12, '∇f', 6); rotulo(ax, 0, 0, 'P', -26)
-ax.scatter(25, 25, marker='^', s=150, color='#2f6b4f', edgecolor='white', zorder=6); rotulo(ax, 25, 25, 't = 25: topo')
-ax.legend(loc='lower right', fontsize=13)
-plt.tight_layout(); plt.savefig(out + '/gradiente.png', dpi=150); plt.close()
-
-# 5) Lagrange: estrada y = x + 30
-fig, ax = plt.subplots(figsize=(8.5, 7.5)); base(ax)
-ax.plot([-40, 10], [-10, 40], color='#6b4f2f', lw=7, solid_capstyle='round', label='estrada y = x + 30')
-ax.scatter([5], [35], marker='^', s=200, color='#2f6b4f', edgecolor='white', zorder=6); rotulo(ax, 5, 35, '(5, 35): 104,10 m')
-ax.scatter([-35], [-5], marker='v', s=200, color='#2563a8', edgecolor='white', zorder=6); ax.annotate('(−35, −5): 95,90 m', (-35, -5), xytext=(16, -6), textcoords='offset points', ha='left', va='center', fontsize=13, weight='bold', bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='none', alpha=0.85))
-ax.scatter([-40, 10], [-10, 40], s=60, color='#6b4f2f', edgecolor='white', zorder=6)
-ax.legend(loc='lower right', fontsize=13)
-plt.tight_layout(); plt.savefig(out + '/estrada.png', dpi=150); plt.close()
-
-# 6) plataforma horizontal z = 100
-fig = plt.figure(figsize=(10, 7.5)); ax = fig.add_subplot(projection='3d')
-ax.plot_surface(X, Y, Z, cmap=cm, rstride=3, cstride=3, linewidth=0, vmin=92, vmax=108, alpha=0.95)
-ax.plot_surface(X, Y, 0 * X + 100, color='#7e57c2', alpha=0.5, rstride=40, cstride=40, linewidth=0)
-eixos3d(ax, 22); plt.tight_layout()
-plt.savefig(out + '/plataforma.png', dpi=150, bbox_inches='tight', pad_inches=0.15); plt.close()
+# 3) corte e aterro nas três alturas
+alturas = [(101.25, 'h = 101,25 m (máximo)', 'tirar 0 · colocar 29.471 m³'),
+           (97.5, 'h = 97,5 m (equilíbrio)', 'tirar 9.588 · colocar 9.588 m³'),
+           (90, 'h = 90 m (mínimo)', 'tirar 58.920 · colocar 0 m³')]
+fig, axs = plt.subplots(1, 3, figsize=(16, 5.8))
+for ax, (h, tit, vol) in zip(axs, alturas):
+    ax.contourf(X, Y, np.ma.array(Z - h, mask=fora), levels=np.linspace(-12, 12, 49), cmap=difcm, norm=TwoSlopeNorm(0, -12, 12), extend='both')
+    if Z[~fora].min() < h < Z[~fora].max():
+        ax.contour(X, Y, Zm, levels=[h], colors='#2f6b4f', linewidths=3)
+    mapa(ax); ax.set_title(tit + chr(10) + vol, fontsize=17, weight='bold', linespacing=1.5)
+    ax.set_xlabel(''); ax.set_ylabel('')
+from matplotlib.patches import Patch
+fig.legend(handles=[Patch(color='#9a5b2e', label='tirar (terreno acima de h)'), Patch(color='#2f6fa6', label='colocar (terreno abaixo de h)'),
+                    plt.Line2D([], [], color='#2f6b4f', lw=3, label='terreno já na altura h')],
+           loc='lower center', ncol=3, frameon=False, fontsize=15, bbox_to_anchor=(0.5, -0.06))
+fig.tight_layout()
+fig.savefig(f'{out}/corte_aterro.png', dpi=100, bbox_inches='tight'); plt.close(fig)
 print('ok')
