@@ -1,6 +1,6 @@
 # Otimização de superfícies — TopoCalc
 
-Aplicação web que representa um terreno irregular como uma função de duas variáveis, analisa sua inclinação com derivadas parciais e gradiente, encontra pontos críticos e otimiza o nivelamento do terreno com multiplicadores de Lagrange.
+Aplicação web que representa um terreno como uma função de duas variáveis e usa Cálculo II para responder perguntas de obra: onde é mais alto e mais baixo, quão inclinado é cada ponto, onde construir e onde a água acumula.
 
 Projeto da disciplina de **Cálculo II** (Cálculo Diferencial de Várias Variáveis).
 
@@ -12,57 +12,56 @@ Projeto da disciplina de **Cálculo II** (Cálculo Diferencial de Várias Variá
 
 Abra o arquivo `index.html` no navegador (dois cliques). Não precisa de instalação nem de internet: a biblioteca de gráficos [Plotly](https://plotly.com/javascript/) está incluída em `lib/`.
 
+A aplicação funciona em **modo guiado**: 10 passos, na mesma ordem da apresentação. Use os botões ◀ ▶ ou as setas do teclado. No último passo, clique em qualquer ponto do mapa.
+
 ## O modelo
 
-O lote é o quadrado D = [−50, 50] × [−50, 50] (metros) e a altura do terreno é
+O lote é o quadrado D = [−40, 40] × [−40, 40] (metros) e a altura do terreno é
 
 ```
-f(x, y) = 100 + 8·exp(−[(x−15)² + (y−18)²]/400)
-              − 5·exp(−[(x+18)² + (y+15)²]/300)
-              + 4·exp(−[(x+22)² + (y−28)²]/250)
+f(x, y) = 100 + 2·h(u) + 2·h(v),   h(t) = 3t − t³,   u = x/25,   v = y/25
 ```
 
-Cada termo exponencial é uma feição do relevo: coeficiente positivo gera um morro, negativo gera uma depressão. Os parâmetros podem ser editados na própria aplicação.
+É um polinômio, escolhido para que todas as contas saiam à mão. O terreno tem um morro em (25, 25) com 108 m, uma depressão em (−25, −25) com 92 m e duas selas com 100 m.
 
 ## Conteúdos de Cálculo II aplicados
 
 | Conteúdo | Uso no projeto |
 | --- | --- |
-| Funções de várias variáveis | Terreno z = f(x, y), domínio (lote), imagem [95,04; 108,01] m, curvas de nível (mapa topográfico) |
-| Limites e continuidade | f é composição de funções contínuas; derivadas parciais contínuas → diferenciável (Teorema 5) → contínua (Teorema 4) |
-| Derivadas parciais e de ordem superior | Inclinação nas direções x e y; Hessiano; Clairaut-Schwarz (f_xy = f_yx) |
-| Regra da cadeia | Derivadas dos termos exponenciais; Caso I num caminho reto: dz/dt = f_x·dx/dt + f_y·dy/dt |
-| Gradiente e derivada direcional | Declividade = \|∇f\| × 100%, maior subida (∇f) e maior descida (−∇f, caminho da água), D_u f = ∇f · u |
-| Diferenciabilidade e plano tangente | Aproximação linear local e plano tangente |
-| Máximos e mínimos | Pontos críticos por busca numérica, teste do Hessiano \|Hf\| = f_xx·f_yy − f_xy², extremos globais pela definição; ponto crítico de E(a, b, c) no nivelamento |
-| Multiplicadores de Lagrange | Plataforma de nivelamento com caimento fixado em 2% |
+| Funções de várias variáveis | Terreno z = f(x, y), domínio (lote), imagem [92, 108] m, curvas de nível |
+| Limites e continuidade | f é polinômio, logo contínua |
+| Derivadas parciais e de ordem superior | f_x = (6/25)(1 − u²), f_y = (6/25)(1 − v²); f_xx = −12u/625; Clairaut-Schwarz |
+| Regra da cadeia | Derivadas com du/dx = 1/25; Caso I na reta r(t) = (t, t): dz/dt = (12/25)(1 − t²/625) |
+| Gradiente e derivada direcional | Declividade = \|∇f\| × 100% (33,9% na origem); D_u f = 0,24(cos θ + sen θ); água segue −∇f |
+| Diferenciabilidade e plano tangente | z = 100 + 0,24x + 0,24y perto da origem (erro de 1 mm em (2, 1)) |
+| Máximos e mínimos | Pontos críticos (±25, ±25) à mão, teste do Hessiano \|Hf\| = 144uv/625², extremos globais pela definição |
+| Multiplicadores de Lagrange | Ponto mais alto e mais baixo da estrada y = x + 30 |
 
-## Otimização do nivelamento
+## Otimização
 
-A plataforma p(x, y) = ax + by + c minimiza o erro quadrático E(a, b, c) = Σ[f(xₖ, yₖ) − p(xₖ, yₖ)]² sobre uma malha de 400 pontos (células de 5 m × 5 m).
+1. **Plataforma horizontal:** E(c) = Σ(fₖ − c)², E′(c) = 0, c = média = 100 m; corte = aterro = 10.798 m³.
+2. **Onde construir:** nos pontos críticos o terreno é plano; o topo do morro é o melhor (a água escorre para fora).
+3. **Estrada de acesso (detalhada):** máximo e mínimo de f sobre g(x, y) = y − x = 30. De ∇f = λ∇g, somando as duas equações sai u² + v² = 2; com v = u + 1,2, fica u² + 1,2u − 0,28 = 0, então u = 0,2 ou u = −1,4.
 
-1. **Plataforma horizontal:** c = média das cotas = 100,82 m.
-2. **Local mais plano:** janela de 20 m × 20 m com menor declividade média.
-3. **Plataforma com caimento fixado em 2% (detalhada):** o ponto crítico de E dá o plano livre, com 4,39% de inclinação. Com a restrição g(a, b) = a² + b² = m², a condição ∇E = λ∇g dá a = Σxf/(S − λ), b = Σyf/(S − λ) e S − λ = ±729.988. Dos dois candidatos, o de menor E é (a, b) = (0,00891; 0,01791).
-
-| Plataforma | Inclinação | Corte = aterro (m³) |
+| Ponto | Origem | Altura (m) |
 | --- | --- | --- |
-| Horizontal | 0% | 8.444 |
-| Inclinada livre | 4,39% | 7.008 |
-| Caimento 2% (Lagrange) | 2,00% | 7.120 |
+| (5, 35) | Lagrange | 104,10: mais alto (caixa d'água) |
+| (−35, −5) | Lagrange | 95,90: mais baixo (bueiro) |
+| (−40, −10) | ponta da estrada | 96,32 |
+| (10, 40) | ponta da estrada | 103,68 |
 
-A plataforma com caimento de 2% movimenta 1.324 m³ a menos que a horizontal e garante o escoamento da chuva (critério de projeto adotado).
+![Estrada e pontos de Lagrange](figuras/estrada.png)
 
 ## Estrutura
 
 ```
-index.html                 página da aplicação
+index.html                 página da aplicação (modo guiado)
 css/estilo.css             visual
-js/terreno.js              f(x, y), gradiente e Hessiana
-js/analise.js              busca de pontos críticos, teste do Hessiano, extremos globais,
-                           plano tangente, derivada direcional, regra da cadeia, caminho da água
-js/otimizacao.js           plataformas horizontal, livre e com caimento fixo (Lagrange)
-js/interface.js            gráficos e painéis
+js/terreno.js              f(x, y), derivadas parciais e de 2ª ordem
+js/analise.js              pontos críticos, teste do Hessiano, plano tangente,
+                           derivada direcional, caminho da água
+js/otimizacao.js           plataforma horizontal e Lagrange na estrada
+js/interface.js            os 10 passos e os gráficos
 lib/plotly.min.js          biblioteca de gráficos (licença MIT)
 figuras/                   figuras usadas na apresentação
 scripts/gerar_figuras.py   gera as figuras: python gerar_figuras.py <pasta-de-saída>
