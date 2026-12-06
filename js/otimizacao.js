@@ -29,10 +29,6 @@ function volumes(h) {
 }
 
 // Altura de equilíbrio (tirar = colocar): Σ (f − h)·ΔA = 0 → h = média das alturas.
-// No círculo a média de x e de y é 0 e a de x² + y² é R²/2, então a média exata é c − k·R²/2.
 function alturaEquilibrio() {
   return CELULAS.reduce((s, z) => s + z, 0) / CELULAS.length;
-}
-function alturaEquilibrioExata() {
-  return P.c - P.k * P.R * P.R / 2;
 }

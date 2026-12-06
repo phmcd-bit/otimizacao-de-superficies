@@ -5,7 +5,7 @@
 function pontoCritico() {
   if (P.k === 0) return null;                       // sem termo x² + y²: não há ponto crítico isolado
   const x = P.a / (2 * P.k), y = P.b / (2 * P.k);
-  const D = fxx() * fyy() - fxy() ** 2;            // teste do Hessiano: D = 4k²
+  const D = fxx() * fyy() - fxy() ** 2;            // teste do Hessiano: |Hf| = 4k²
   let tipo = 'sela';
   if (D > 0) tipo = fxx() < 0 ? 'máximo' : 'mínimo';
   return { x, y, z: f(x, y), D, tipo, dentro: dentroDaArea(x, y) };

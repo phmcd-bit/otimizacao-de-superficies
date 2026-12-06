@@ -143,7 +143,7 @@ function explicacao() {
     t += `<p class="conta">f<sub>x</sub> = ${num(P.a)} − ${k2}x = 0 → x = ${coord(PC.x)}<br>
     f<sub>y</sub> = ${num(P.b)} − ${k2}y = 0 → y = ${coord(PC.y)}<br>f${ponto(PC)} = ${fmt(PC.z, 2)} m</p>
     <p>Teste do Hessiano: f<sub>xx</sub> = f<sub>yy</sub> = ${num(fxx())}, f<sub>xy</sub> = 0.<br>
-    D = (${num(fxx())})² − 0² = ${num(PC.D)} &gt; 0 e f<sub>xx</sub> ${fxx() < 0 ? '&lt;' : '&gt;'} 0 → <b>${PC.tipo}</b>.</p>`;
+    |Hf| = f<sub>xx</sub>·f<sub>yy</sub> − (f<sub>xy</sub>)² = (${num(fxx())})² − 0² = ${num(PC.D)} &gt; 0 e f<sub>xx</sub> ${fxx() < 0 ? '&lt;' : '&gt;'} 0 → <b>${PC.tipo}</b>.</p>`;
     if (!PC.dentro) t += `<p class="aviso">${ponto(PC)} fica <b>fora</b> do círculo (${coord(PC.x)}² + ${coord(PC.y)}² &gt; ${num(P.R)}²). Não conta: os extremos estão na borda.</p>`;
   }
   t += `<h3>2. Lagrange (na borda x² + y² = ${num(P.R * P.R)})</h3>`;
@@ -164,7 +164,7 @@ function explicacao() {
   <h3>4. Volume</h3>
   <p>Dividimos a área em quadradinhos de ${fmt(LADO_CELULA, 2)} m × ${fmt(LADO_CELULA, 2)} m (ΔA = ${fmt(LADO_CELULA ** 2, 4)} m²) e somamos:</p>
   <p class="conta">Tirar = Σ (f − h)·ΔA &nbsp;onde f &gt; h<br>Colocar = Σ (h − f)·ΔA &nbsp;onde f &lt; h</p>
-  <p>Tirar = colocar quando h é a <b>média</b> das alturas: c − k·R²/2 = ${fmt(alturaEquilibrioExata(), 2)} m.</p>`;
+  <p>Tirar = colocar quando h é a <b>média</b> das alturas dos quadradinhos: ${fmt(H_EQ, 2)} m.</p>`;
   return t;
 }
 
