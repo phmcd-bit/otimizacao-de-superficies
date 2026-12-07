@@ -1,4 +1,4 @@
-# Otimização de superfícies — TopoCalc
+# Otimização de superfícies — Planagem
 
 Aplicação web de **terraplanagem**: calcula quanta terra tirar (corte) e quanta colocar (aterro) para deixar um terreno plano numa altura h.
 
