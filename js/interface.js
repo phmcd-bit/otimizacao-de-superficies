@@ -135,7 +135,11 @@ function definirAltura(h) {
 // Texto das contas, com os números digitados
 function explicacao() {
   const k2 = num(2 * P.k);
-  let t = '<h3>1. Ponto crítico (dentro da área)</h3>';
+  let t = `<h3>0. Montando a fórmula</h3>
+  <p>Pondo cada ponto medido na fórmula, a beirada leste dá L = c + a·R − k·R² e a oeste dá O = c − a·R − k·R².
+  Subtraindo, o morro se cancela e sai o a; somando, a rampa se cancela e sai o k (o R² vem de x² + y² = R² na beirada, por Pitágoras).</p>
+  <p class="conta">f(x, y) = ${num(P.c)}${termo(P.a, 'x')}${termo(P.b, 'y')}${termo(-P.k, '(x² + y²)')}</p>`;
+  t += '<h3>1. Ponto crítico (dentro da área)</h3>';
   if (!PC) {
     t += `<p class="conta">f<sub>x</sub> = ${num(P.a)} &nbsp; f<sub>y</sub> = ${num(P.b)}</p>
     <p>Com k = 0 o terreno é um plano: ${P.a === 0 && P.b === 0 ? 'todo na mesma altura.' : 'as derivadas nunca são zero juntas, então não há ponto crítico. Os extremos estão na borda.'}</p>`;
@@ -168,33 +172,73 @@ function explicacao() {
   return t;
 }
 
-// Entrada dos números
+// Entrada: 5 alturas medidas (principal) ou as letras (avançado)
+const MEDIDAS_PADRAO = medicoesDasLetras(PADRAO);   // centro 100, norte 99, sul 91, leste 98, oeste 92, raio 50
+let MED = { ...MEDIDAS_PADRAO };
+let LETRAS = letrasDasMedicoes(MED);
+const formM = document.getElementById('medidas');
 const form = document.getElementById('entrada');
-function preencher() { for (const n of ['c', 'a', 'b', 'k', 'R']) form.elements[n].value = num(P[n]).replace(/\./g, ''); }
-function aplicar(novo) {
-  const erro = document.getElementById('erro');
+const campo = v => num(Math.round(v * 1e6) / 1e6).replace(/\./g, '');
+function preencher() {
+  for (const n of ['c', 'a', 'b', 'k', 'R']) form.elements[n].value = campo(P[n]);
+  for (const n of ['C', 'N', 'S', 'L', 'O', 'R']) formM.elements[n].value = campo(MED[n]);
+}
+
+// Mostra como cada letra saiu das medições
+function mostrarLetras() {
+  const m = MED, l = LETRAS, R = num(m.R), R2 = num(m.R * m.R);
+  let t = `c = centro = <b>${num(l.c)}</b><br>
+  a = (leste − oeste) ÷ (2·${R}) = (${num(m.L)} − ${num(m.O)}) ÷ ${num(2 * m.R)} = <b>${num(l.a)}</b><br>
+  b = (norte − sul) ÷ (2·${R}) = (${num(m.N)} − ${num(m.S)}) ÷ ${num(2 * m.R)} = <b>${num(l.b)}</b><br>
+  k = (centro − média dos 4 lados) ÷ ${R}² = (${num(m.C)} − ${num((m.N + m.S + m.L + m.O) / 4)}) ÷ ${R2} = <b>${num(l.k)}</b>`;
+  if (Math.abs(l.kLO - l.kNS) > 1e-9 * Math.max(1, Math.abs(l.k)))
+    t += `<p class="aviso">Leste-oeste dá k = ${num(l.kLO)} e norte-sul dá k = ${num(l.kNS)}. O terreno não tem exatamente esse formato: usamos a média (aproximação).</p>`;
+  document.getElementById('letras').innerHTML = t;
+}
+
+function aplicar(novo, origem) {
+  const erro = document.getElementById(origem === 'letras' ? 'erro' : 'erroM');
+  document.getElementById('erro').textContent = document.getElementById('erroM').textContent = '';
   for (const n of ['c', 'a', 'b', 'k', 'R']) {
     if (!Number.isFinite(novo[n])) { erro.textContent = 'Valor inválido em ' + n + '. Use números, por exemplo 0,06.'; return; }
   }
   if (novo.R <= 0) { erro.textContent = 'O raio R precisa ser maior que zero.'; return; }
   if (novo.R > 1000) { erro.textContent = 'Use um raio de até 1000 m.'; return; }
-  erro.textContent = '';
-  Object.assign(P, novo);
+  Object.assign(P, { c: novo.c, a: novo.a, b: novo.b, k: novo.k, R: novo.R });
+  if (origem === 'letras') { MED = medicoesDasLetras(P); LETRAS = letrasDasMedicoes(MED); }
+  preencher();
+  mostrarLetras();
   recalcular();
   definirAltura(H_EQ);
 }
+formM.addEventListener('submit', e => {
+  e.preventDefault();
+  const m = {};
+  for (const n of ['C', 'N', 'S', 'L', 'O', 'R']) {
+    m[n] = lerNumero(formM.elements[n].value);
+    if (!Number.isFinite(m[n])) { document.getElementById('erroM').textContent = 'Valor inválido em ' + formM.elements[n].parentElement.firstChild.textContent.trim() + '. Use números, por exemplo 98,5.'; return; }
+  }
+  if (!(m.R > 0) || m.R > 1000) { document.getElementById('erroM').textContent = 'O raio precisa estar entre 0 e 1000 m.'; return; }
+  MED = m;
+  LETRAS = letrasDasMedicoes(m);
+  aplicar(LETRAS, 'medidas');
+});
 form.addEventListener('submit', e => {
   e.preventDefault();
   const novo = {};
   for (const n of ['c', 'a', 'b', 'k', 'R']) novo[n] = lerNumero(form.elements[n].value);
-  aplicar(novo);
+  aplicar(novo, 'letras');
 });
-document.getElementById('exemplo').addEventListener('click', () => { aplicar({ ...PADRAO }); preencher(); });
+document.getElementById('exemplo').addEventListener('click', () => {
+  MED = { ...MEDIDAS_PADRAO }; LETRAS = letrasDasMedicoes(MED);
+  aplicar({ ...PADRAO }, 'medidas');
+});
 
 const slider = document.getElementById('hSlider');
 slider.addEventListener('input', () => definirAltura(parseFloat(slider.value)));
 document.querySelectorAll('.botoes button').forEach(b => b.addEventListener('click', () => definirAltura(ALVOS[b.dataset.alvo])));
 
 preencher();
+mostrarLetras();
 recalcular();
 definirAltura(H_EQ);

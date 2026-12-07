@@ -27,7 +27,25 @@
     </section>
 
     <aside class="painel">
-      <h2>Terreno</h2>
+      <h2>Terreno: alturas medidas</h2>
+      <p class="dica">Altura do chão (em metros) no centro e em 4 pontos da beirada da obra.</p>
+      <form id="medidas" class="medidas" autocomplete="off">
+        <label class="pN">Norte <input name="N" inputmode="decimal"></label>
+        <label class="pO">Oeste <input name="O" inputmode="decimal"></label>
+        <label class="pC">Centro <input name="C" inputmode="decimal"></label>
+        <label class="pL">Leste <input name="L" inputmode="decimal"></label>
+        <label class="pS">Sul <input name="S" inputmode="decimal"></label>
+        <label class="pR">Raio (m) <input name="R" inputmode="decimal"></label>
+        <div class="acoes">
+          <button type="submit">Calcular</button>
+          <button type="button" id="exemplo" class="sec">Exemplo</button>
+        </div>
+        <p id="erroM" class="erro"></p>
+      </form>
+      <div id="letras" class="letras"></div>
+
+      <details class="avancado">
+      <summary>Avançado: digitar as letras</summary>
       <p class="formula-entrada">f(x, y) = <b>c</b> + <b>a</b>·x + <b>b</b>·y − <b>k</b>·(x² + y²) &nbsp; raio <b>R</b></p>
       <form id="entrada" class="entrada" autocomplete="off">
         <label>c <input name="c" inputmode="decimal"></label>
@@ -36,11 +54,11 @@
         <label>k <input name="k" inputmode="decimal"></label>
         <label>R (m) <input name="R" inputmode="decimal"></label>
         <div class="acoes">
-          <button type="submit">Calcular</button>
-          <button type="button" id="exemplo" class="sec">Exemplo</button>
+          <button type="submit">Calcular com as letras</button>
         </div>
         <p id="erro" class="erro"></p>
       </form>
+      </details>
 
       <h2>Altura da plataforma</h2>
       <div class="altura"><span id="hValor"></span> m</div>

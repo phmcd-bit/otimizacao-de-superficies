@@ -60,6 +60,26 @@ details p { margin: 0 0 8px; line-height: 1.45; font-size: 15px; }
 .entrada .acoes { grid-column: 1 / -1; display: flex; gap: 8px; }
 .entrada .acoes button { font-family: inherit; font-size: 15px; padding: 7px 14px; border-radius: 8px; cursor: pointer; background: var(--primaria); color: #fff; border: 1px solid var(--primaria); }
 .entrada .acoes button.sec { background: #faf9f6; color: var(--texto); border-color: var(--borda); }
+.dica { margin: 2px 0 8px; font-size: 14px; color: var(--suave); }
+.medidas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; margin-bottom: 10px; }
+.medidas label { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; color: var(--suave); }
+.medidas input { font: inherit; font-size: 16px; font-weight: 400; color: var(--texto); width: 100%; padding: 6px; border: 1px solid var(--borda); border-radius: 6px; }
+.medidas input:focus { outline: 2px solid var(--primaria); border-color: var(--primaria); }
+.medidas .pN { grid-column: 2; grid-row: 1; }
+.medidas .pO { grid-column: 1; grid-row: 2; }
+.medidas .pC { grid-column: 2; grid-row: 2; }
+.medidas .pC input { border-color: var(--primaria); font-weight: 600; }
+.medidas .pL { grid-column: 3; grid-row: 2; }
+.medidas .pS { grid-column: 2; grid-row: 3; }
+.medidas .pR { grid-column: 3; grid-row: 1; }
+.medidas .acoes { grid-column: 1 / -1; display: flex; gap: 8px; }
+.medidas .acoes button { font-family: inherit; font-size: 15px; padding: 7px 14px; border-radius: 8px; cursor: pointer; background: var(--primaria); color: #fff; border: 1px solid var(--primaria); }
+.medidas .acoes button.sec { background: #faf9f6; color: var(--texto); border-color: var(--borda); }
+.letras { font-family: "Cambria Math", Georgia, serif; font-size: 15px; line-height: 1.55; background: var(--primaria-clara); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+.letras .aviso { font-family: "Segoe UI", system-ui, sans-serif; margin-top: 6px; }
+details.avancado { border-top: none; padding-top: 0; margin-bottom: 14px; }
+details.avancado summary { font-size: 14px; color: var(--suave); }
+details.avancado .entrada { margin-top: 6px; }
 .erro { grid-column: 1 / -1; margin: 0; color: #b5532d; font-size: 14px; }
 .erro:empty { display: none; }
 .aviso { background: #f9eeda; border-radius: 8px; padding: 8px 10px; font-size: 14px; }

@@ -22,7 +22,7 @@ Ou abra o arquivo `index.html` no navegador (dois cliques). Não precisa de inst
 
 A aplicação é uma tela só:
 
-- **Terreno:** digite c, a, b, k e R e clique em Calcular. O botão Exemplo volta ao terreno padrão.
+- **Terreno:** digite a altura do chão no centro e em 4 pontos da beirada (norte, sul, leste, oeste) e o raio, e clique em Calcular. O app calcula as letras c, a, b, k e mostra a conta de cada uma. O botão Exemplo volta ao terreno padrão; em Avançado dá para digitar as letras direto.
 - **Barra da altura:** muda a altura h da plataforma.
 - **Três botões:** ponto mais alto, equilíbrio (tirar = colocar) e ponto mais baixo.
 - **Volumes:** quanto tirar, quanto colocar e se sobra ou falta terra.
@@ -35,6 +35,19 @@ f(x, y) = c + a·x + b·y − k·(x² + y²)      área: x² + y² ≤ R²
 ```
 
 Exemplo usado na apresentação: c = 100, a = 0,06, b = 0,08, k = 0,002, R = 50.
+
+### De onde vêm as letras: 5 alturas medidas
+
+O app pede a altura do centro C, em (0, 0), e de 4 pontos da beirada: leste L (R, 0), oeste O (−R, 0), norte N (0, R) e sul S (0, −R). Colocando cada ponto na fórmula:
+
+| Letra | Conta | Por que funciona | No exemplo |
+| --- | --- | --- | --- |
+| c | c = C | em (0, 0) tudo que tem x ou y vira zero | 100 |
+| a | a = (L − O) / (2R) | na subtração, c e o morro (k·R²) se cancelam | (98 − 92) / 100 = 0,06 |
+| b | b = (N − S) / (2R) | a mesma conta na direção y | (99 − 91) / 100 = 0,08 |
+| k | k = (C − média dos 4 lados) / R² | na média, a rampa se cancela e sobra c − k·R² | (100 − 95) / 2500 = 0,002 |
+
+O R² aparece porque x² + y² é a distância ao centro ao quadrado (Pitágoras), que na beirada vale R². Se leste-oeste e norte-sul derem valores de k diferentes, o terreno não tem exatamente esse formato: o app usa a média e avisa que é uma aproximação.
 
 | Letra | Significado |
 | --- | --- |
@@ -76,6 +89,7 @@ Tirar = colocar quando h é a média das alturas (≈ 97,5 m).
 
 | No Cálculo | No programa (`js/`) |
 | --- | --- |
+| 5 alturas medidas → c, a, b, k | `letrasDasMedicoes()` |
 | f(x, y) = c + ax + by − k(x² + y²) | `f(x, y)` devolve a altura do ponto |
 | fx = a − 2kx, fy = b − 2ky | `fx`, `fy` |
 | fx = fy = 0 → (a/(2k), b/(2k)) e teste do \|Hf\| | `pontoCritico()` aplica a fórmula, classifica e confere se está no círculo |
@@ -90,7 +104,7 @@ O programa não procura o máximo por tentativa: usa as fórmulas resolvidas à 
 ```
 index.html                 página da aplicação
 css/estilo.css             visual
-js/terreno.js              f(x, y) e derivadas
+js/terreno.js              medições → letras, f(x, y) e derivadas
 js/analise.js              ponto crítico, Hessiano, Lagrange, extremos globais
 js/otimizacao.js           volumes de corte e aterro, altura de equilíbrio
 js/interface.js            gráficos e controles
@@ -101,6 +115,6 @@ scripts/gerar_figuras.py   gera as figuras: python gerar_figuras.py <pasta-de-sa
 
 ## Limitações e desdobramentos
 
-**Limitações:** o terreno é dado por fórmula, não medido; só aceita esse formato de função e área circular; o volume é aproximado por quadradinhos.
+**Limitações:** o terreno sai de só 5 alturas medidas; só aceita esse formato de função e área circular; o volume é aproximado por quadradinhos.
 
-**Desdobramentos:** usar medições reais (drone ou topografia), aceitar lotes retangulares (Lagrange em cada lado) e calcular o volume exato com integral dupla.
+**Desdobramentos:** usar muito mais medições (drone ou topografia), aceitar lotes retangulares (Lagrange em cada lado) e calcular o volume exato com integral dupla.

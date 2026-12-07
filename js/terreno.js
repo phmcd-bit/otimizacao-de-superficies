@@ -18,6 +18,23 @@ function fxx() { return -2 * P.k; }
 function fyy() { return -2 * P.k; }
 function fxy() { return 0; }
 
+// As letras saem de 5 alturas medidas: centro C e beirada N, S, L, O (a R metros do centro).
+// Pondo cada ponto na fórmula:  L = c + aR − kR²,  O = c − aR − kR²  (e o mesmo para N e S).
+//   subtrair lados opostos cancela o morro:  a = (L − O)/(2R),  b = (N − S)/(2R)
+//   somar lados opostos cancela a rampa:     k = (C − média dos lados)/R²
+function letrasDasMedicoes(m) {
+  const R2 = m.R * m.R;
+  const kLO = (m.C - (m.L + m.O) / 2) / R2;
+  const kNS = (m.C - (m.N + m.S) / 2) / R2;
+  return { c: m.C, a: (m.L - m.O) / (2 * m.R), b: (m.N - m.S) / (2 * m.R), k: (kLO + kNS) / 2, R: m.R, kLO, kNS };
+}
+
+// Caminho inverso (para quem digita as letras): as 5 alturas que essa fórmula daria
+function medicoesDasLetras(p) {
+  const g = (x, y) => p.c + p.a * x + p.b * y - p.k * (x * x + y * y);
+  return { C: g(0, 0), N: g(0, p.R), S: g(0, -p.R), L: g(p.R, 0), O: g(-p.R, 0), R: p.R };
+}
+
 function dentroDaArea(x, y) {
   return x * x + y * y <= P.R * P.R + 1e-9;
 }
